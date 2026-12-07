@@ -7,6 +7,7 @@ import { Contenidos } from "./Contenidos";
 import { Estadisticas } from "./Estadisticas";
 import { Eventos } from "./Eventos";
 import { Guia } from "./Guia";
+import { Guion } from "./Guion";
 import { Participantes } from "./Participantes";
 import { Presentar } from "./Presentar";
 import { supabase } from "./supabase";
@@ -74,6 +75,7 @@ export default function Admin() {
       />
       <Route path="eventos/:id/presentar" element={<Presentar />} />
       <Route path="eventos/:id/guia" element={<Guia />} />
+      <Route path="eventos/:id/guion" element={<Guion />} />
     </Routes>
   );
 }

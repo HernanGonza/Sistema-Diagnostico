@@ -1,5 +1,5 @@
 // Guía para el celular o la tablet del capacitador: además, control remoto de la proyección.
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 
 import { Aviso, Cargando } from "../marca/Pagina";
 import { paneles } from "./panel";
@@ -20,6 +20,10 @@ export function Guia() {
         <p className="mono-label">
           {evento.nombre} · {datos.total_sala} respuestas
           {reconectando && <span className="text-tierra"> · reconectando</span>}
+          {" · "}
+          <Link className="underline" to={`/admin/eventos/${id}/guion`}>
+            Guion
+          </Link>
         </p>
         <nav className="mt-2 grid grid-cols-3 gap-1" aria-label="Qué se proyecta">
           {[{ id: "recepcion", nombre: "QR" }, ...panel.vistas].map((v) => (

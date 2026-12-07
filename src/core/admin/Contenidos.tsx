@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { FRENTES, nombreDe, ordenar, type Frente, type Pregunta } from "../../actividades/diagnostico/estadisticas";
+import type { Bloque as Guionado } from "./Guion";
 import { paneles } from "./panel";
 import { leerContenidos, supabase, type Opcion } from "./supabase";
 
 const SECCIONES: Record<string, string[]> = {
-  diagnostico: ["Preguntas", "Niveles", "Resultados", "Casos", "Guía del curso", "Generales"],
-  satisfaccion: ["El bar", "Roles", "Preguntas", "Acciones"],
+  diagnostico: ["Preguntas", "Niveles", "Resultados", "Casos", "Guía del curso", "Generales", "Guion"],
+  satisfaccion: ["El bar", "Roles", "Preguntas", "Acciones", "Guion"],
 };
 
 type Contenidos = Record<string, any>;
@@ -76,13 +77,18 @@ function Editor({ actividad }: { actividad: string }) {
       </nav>
       {error && <p className="mt-3 font-semibold text-error">{error}</p>}
       {!contenidos && !error && <p className="mono-label mt-6">Cargando…</p>}
-      {contenidos && actividad === "satisfaccion" && (
+      {contenidos && seccion === "Guion" && (
+        <div className="mt-6 flex max-w-3xl flex-col gap-8">
+          <EditorGuion c={contenidos} guardar={guardar} />
+        </div>
+      )}
+      {contenidos && actividad === "satisfaccion" && seccion !== "Guion" && (
         <div className="mt-6 flex max-w-3xl flex-col gap-8">
           {/* key: cada sección arranca con su propio borrador */}
           <Satisfaccion key={seccion} seccion={seccion} c={contenidos} guardar={guardar} />
         </div>
       )}
-      {contenidos && actividad === "diagnostico" && (
+      {contenidos && actividad === "diagnostico" && seccion !== "Guion" && (
         <div className="mt-6 flex max-w-3xl flex-col gap-8">
           {seccion === "Preguntas" && <Preguntas c={contenidos} guardar={guardar} />}
           {seccion === "Niveles" && (
@@ -309,6 +315,41 @@ function Satisfaccion({ seccion, c, guardar }: { seccion: string; c: Contenidos;
                 <Texto key={i} etiqueta={`Acción ${i + 1}`} largo valor={t} cambiar={(x) => poner({ ...v, acciones: con(v.acciones, i, x) })} />
               ))}
               <Texto etiqueta="Pregunta para la sala" largo valor={v.pregunta} cambiar={(x) => poner({ ...v, pregunta: x })} />
+            </>
+          )}
+        </Bloque>
+      ))}
+    </>
+  );
+}
+
+/** Cada bloque se guarda por separado. Un renglón de "Decir" o "Hacer" es un ítem. */
+function EditorGuion({ c, guardar }: { c: Contenidos; guardar: Guardar }) {
+  const bloques = (c.guion ?? []) as Guionado[];
+  const minutos = bloques.reduce((s, b) => s + b.minutos, 0);
+  return (
+    <>
+      <p className="text-muted">
+        Duración total: {minutos} minutos, con el break. Entre llaves van datos en vivo de la sala, como {"{respuestas}"}.
+      </p>
+      {bloques.map((b, i) => (
+        <Bloque
+          key={b.id}
+          titulo={`${i + 1}. ${b.titulo}`}
+          valor={{ titulo: b.titulo, quien: b.quien, minutos: String(b.minutos), decir: b.decir.join("\n"), hacer: b.hacer.join("\n") }}
+          guardar={(v) => {
+            const renglones = (t: string) => t.split("\n").map((x) => x.trim()).filter(Boolean);
+            const nuevo = { ...b, titulo: v.titulo, quien: v.quien, minutos: Math.max(0, Math.round(Number(v.minutos)) || 0), decir: renglones(v.decir), hacer: renglones(v.hacer) };
+            return guardar("guion", con(bloques, i, nuevo));
+          }}
+        >
+          {(v, poner) => (
+            <>
+              <Texto etiqueta="Título" valor={v.titulo} cambiar={(x) => poner({ ...v, titulo: x })} />
+              <Texto etiqueta="Quién" valor={v.quien} cambiar={(x) => poner({ ...v, quien: x })} />
+              <Texto etiqueta="Minutos" valor={v.minutos} cambiar={(x) => poner({ ...v, minutos: x.replace(/\D/g, "") })} />
+              <Texto etiqueta="Decir (un renglón por frase)" largo filas={8} valor={v.decir} cambiar={(x) => poner({ ...v, decir: x })} />
+              <Texto etiqueta="Hacer (un renglón por tarea)" largo filas={5} valor={v.hacer} cambiar={(x) => poner({ ...v, hacer: x })} />
             </>
           )}
         </Bloque>

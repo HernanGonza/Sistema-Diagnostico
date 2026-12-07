@@ -57,7 +57,9 @@ export function Eventos() {
     if (!window.confirm(`¿Borrar todas las respuestas y contactos de "${e.nombre}"?`)) return;
     const { error } = await supabase.from("participantes").delete().eq("evento_id", e.id);
     const otra = await supabase.from("respuestas").delete().eq("evento_id", e.id);
-    if (error || otra.error) setError("No se pudo borrar.");
+    // También se reinicia lo marcado en la guía y el guion, para volver a ensayar.
+    const estado = await supabase.from("eventos").update({ estado_presentacion: {} }).eq("id", e.id);
+    if (error || otra.error || estado.error) setError("No se pudo borrar.");
     cargar();
   };
 
@@ -112,6 +114,9 @@ export function Eventos() {
             >
               Guía
             </button>
+            <Link className="btn-dashed" to={`/admin/eventos/${e.id}/guion`}>
+              Guion
+            </Link>
             <button className="btn-dashed" onClick={() => setEditando(e)}>
               Editar
             </button>

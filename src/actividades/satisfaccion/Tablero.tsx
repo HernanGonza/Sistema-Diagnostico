@@ -11,7 +11,7 @@ function Panorama({ datos, contenidos }: Props) {
     <div className="grid h-full grid-cols-3 gap-[1em] chico:h-auto chico:grid-cols-1">
       <Tarjeta titulo="Satisfacción general">
         <div className="flex h-full flex-col items-center justify-center text-center">
-          <p className="display text-[8em] tabular-nums">{decimal(datos.satisfaccion)}</p>
+          <p className="display text-[8em] leading-[1.15]! tabular-nums">{decimal(datos.satisfaccion)}</p>
           <p className="text-[1.4em]">sobre 5</p>
           <p className="mt-[1em] text-[1.4em]">
             <strong>{datos.conformes}%</strong> de las notas son 4 o 5
@@ -31,7 +31,7 @@ function Panorama({ datos, contenidos }: Props) {
       <Tarjeta titulo="Lo que más duele">
         <div className="flex h-full flex-col items-center justify-center gap-[0.8em] text-center">
           <p className="display text-[2.8em] text-tierra">{flojo.nombre}</p>
-          <p className="display text-[5em] tabular-nums">{decimal(datos.aspectos[flojo.id]!.promedio)}</p>
+          <p className="display text-[5em] leading-[1.15]! tabular-nums">{decimal(datos.aspectos[flojo.id]!.promedio)}</p>
           <p className="text-[1.3em]">sobre 5</p>
         </div>
       </Tarjeta>
@@ -151,7 +151,7 @@ function PorCliente({ datos, contenidos }: Props) {
               ) : (
                 <div className="flex h-full flex-col justify-between gap-[0.6em]">
                   <p className={`flex items-baseline justify-between px-[0.8em] py-[0.3em] ${COLORES[i]}`}>
-                    <span className="display text-[3em] tabular-nums">{decimal(g.satisfaccion!)}</span>
+                    <span className="display text-[3em] leading-[1.15]! tabular-nums">{decimal(g.satisfaccion!)}</span>
                     <span className="text-[1.2em] font-bold">
                       NPS {g.nps!.valor > 0 ? "+" : ""}
                       {g.nps!.valor} · {g.n} resp.

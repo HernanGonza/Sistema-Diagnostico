@@ -31,6 +31,7 @@ se habilitan agregando su `user_id` a la tabla `admins`.
 - **Presentar:** teclas `1`–`5` y flechas cambian de vista, `Esc` vuelve, `F` pantalla completa, `G` guía.
 - **Guía:** abrirla en el celular, con el mismo usuario. "Mostrar en pantalla" maneja el proyector.
 
+- **Guion:** lo que dice y hace cada presentador, bloque por bloque, con reloj y datos de la sala. Se edita en Contenidos.
 - **Contenidos:** preguntas, niveles, textos de resultado, casos, guía del curso y textos generales.
 - **Estadísticas:** promedios por rubro y localidad de todos los eventos reales, con CSV.
 
