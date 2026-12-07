@@ -151,7 +151,9 @@ export function Participantes() {
     const p = propio(f);
     const preguntas: { id: string; corto: string }[] = decidir.propio?.preguntas ?? [];
     const falta = preguntas.find((q) => p?.[q.id] === "no") ?? preguntas.find((q) => p?.[q.id] === "medio");
-    return falta?.corto ?? "con qué datos estás decidiendo";
+    if (falta) return falta.corto;
+    // Contestó que sí a las tres, o no llegó a responderlas.
+    return p ? "qué decisión cambiarías mirando esos números" : "con qué datos estás decidiendo";
   };
 
   const enlaceWhatsapp = (f: Fila) => {
