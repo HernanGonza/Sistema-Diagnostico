@@ -1,0 +1,151 @@
+/* Tokens y utilidades copiados de la web de Tacuara (src/styles.css). */
+@import "tailwindcss";
+
+/* Pantalla chica (celular, vertical u horizontal): la proyección pasa a una columna con scroll. */
+@custom-variant chico (@media (max-width: 900px), (max-height: 500px));
+
+@font-face {
+  font-family: "Inter Tight";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/inter-tight-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-mono-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-mono-500.woff2") format("woff2");
+}
+
+@theme {
+  --font-sans: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-background: oklch(1 0 0);
+  --color-ink: oklch(0.2 0.02 130);
+  --color-primary: oklch(0.386 0.107 135.9); /* verde selva #27500A */
+  --color-accent: oklch(0.622 0.156 131.5); /* verde tacuara #639922 */
+  --color-impact: oklch(0.5 0.14 133);
+  --color-tierra: oklch(0.623 0.168 38.3); /* tierra colorada #D85A30 */
+  --color-bambu: oklch(0.953 0.029 80.7); /* beige bambú #FAEEDA */
+  --color-warm: oklch(0.955 0.032 125);
+  --color-muted: oklch(0.46 0.02 120);
+  --color-error: oklch(0.52 0.19 30);
+}
+
+@layer base {
+  body {
+    background: var(--color-background);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
+  }
+  ::selection { background: var(--color-accent); }
+  button:not(:disabled) { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+}
+
+@utility display {
+  text-transform: uppercase;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+@utility mono-label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+@utility dashed-b { border-bottom: 1px dashed color-mix(in oklab, var(--color-ink) 55%, transparent); }
+@utility dashed-t { border-top: 1px dashed color-mix(in oklab, var(--color-ink) 55%, transparent); }
+@utility frame {
+  position: relative;
+  border-inline: 1px dashed color-mix(in oklab, var(--color-ink) 55%, transparent);
+}
+@utility dots {
+  background-image: radial-gradient(color-mix(in oklab, var(--color-primary) 22%, transparent) 1px, transparent 1.3px);
+  background-size: 24px 24px;
+}
+@utility btn-solid {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  min-height: 3.25rem; padding-inline: 1.5rem;
+  background: var(--color-accent); color: var(--color-ink);
+  font-size: 1rem; font-weight: 700;
+  transition: background-color 200ms ease, color 200ms ease, transform 200ms ease;
+  &:hover { background: var(--color-ink); color: white; }
+  &:active { transform: translateY(1px); }
+  &:disabled { opacity: 0.55; }
+}
+@utility btn-dashed {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  min-height: 3rem; padding-inline: 1.25rem;
+  border: 1px dashed var(--color-ink); color: var(--color-ink);
+  font-size: 0.95rem; font-weight: 600;
+  transition: background-color 200ms ease, color 200ms ease;
+  &:hover { background: var(--color-ink); color: var(--color-background); }
+}
+@utility field-label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-primary);
+}
+@utility field-input {
+  width: 100%;
+  min-height: 3rem;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid color-mix(in oklab, var(--color-ink) 40%, transparent);
+  background: transparent;
+  padding: 0.6rem 0;
+  font-size: 1.0625rem; /* 16px o más: iOS no hace zoom */
+  font-weight: 500;
+  color: var(--color-ink);
+  text-transform: none;
+  letter-spacing: 0;
+  &::placeholder { color: color-mix(in oklab, var(--color-ink) 45%, transparent); }
+  &:focus { border-color: var(--color-accent); border-bottom-width: 2px; outline: none; }
+  &[aria-invalid="true"] { border-color: var(--color-error); }
+}
+
+.aparecer { animation: aparecer 220ms ease both; }
+@keyframes aparecer { from { opacity: 0; transform: translateX(12px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  section { break-inside: avoid; }
+}
+
+/* Tema oscuro de la proyección. */
+.oscuro {
+  --color-background: oklch(0.2 0.02 130);
+  --color-ink: oklch(0.953 0.029 80.7);
+  --color-warm: oklch(0.31 0.02 125);
+  --color-muted: oklch(0.75 0.02 100);
+  --color-impact: oklch(0.74 0.15 128);
+}
+
+.proyeccion { height: 100dvh; overflow: hidden; font-size: min(1.15vw, 2.05vh); }
+@media (max-width: 900px), (max-height: 500px) {
+  .proyeccion { height: auto; min-height: 100dvh; overflow: visible; font-size: 15px; }
+}

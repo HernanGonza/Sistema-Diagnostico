@@ -1,0 +1,68 @@
+# Sistema Diagnóstico · Tacuara
+
+Actividades interactivas para los cursos: los asistentes escanean un QR, responden desde el celular y ven su informe.
+Primera actividad: **Diagnóstico de Madurez Digital**.
+
+## Levantar en local
+
+```bash
+npm install
+cp .env.example .env.local   # completar con la URL y la clave publicable del proyecto
+npm run dev
+```
+
+Abrir <http://localhost:5173/e/prueba> (evento de prueba: sus datos no entran en los promedios).
+Para probar desde el celular en la misma red wifi: `npm run dev -- --host`.
+
+| Comando | Qué hace |
+|---|---|
+| `npm run build` | Chequeo de tipos y build a `dist/` |
+| `npm run simular -- prueba 50` | 50 participantes que llegan de a poco (solo eventos de prueba) |
+| `npm run test:seguridad` | Verifica que con la clave pública no se lee ninguna tabla |
+
+## Panel y curso
+
+`/admin` pide usuario y contraseña. Los usuarios se crean en el dashboard de Supabase (Authentication → Users) y
+se habilitan agregando su `user_id` a la tabla `admins`.
+
+- **Eventos:** crear, abrir o cerrar, descargar el QR. "Vaciar" aparece solo en eventos de prueba.
+- **Participantes:** ordenados por costo (a quién llamar primero), con WhatsApp, estado, notas y CSV.
+- **Presentar:** teclas `1`–`5` y flechas cambian de vista, `Esc` vuelve, `F` pantalla completa, `G` guía.
+- **Guía:** abrirla en el celular, con el mismo usuario. "Mostrar en pantalla" maneja el proyector.
+
+- **Contenidos:** preguntas, niveles, textos de resultado, casos, guía del curso y textos generales.
+- **Estadísticas:** promedios por rubro y localidad de todos los eventos reales, con CSV.
+
+En el proyector, ningún segmento con menos de 3 respuestas muestra datos.
+
+## Variables de entorno
+
+| Variable | Valor |
+|---|---|
+| `VITE_SUPABASE_URL` | URL del proyecto de Supabase |
+| `VITE_SUPABASE_ANON_KEY` | Clave publicable (pública). La clave secreta no va nunca acá |
+| `VITE_URL_PUBLICA` | Opcional: dirección con la que se arman los QR |
+
+## Base de datos
+
+Proyecto de Supabase "Sistema Diagnostico" (São Paulo). No hay base local: los cambios se hacen con una
+migración nueva en `supabase/migrations/`, aplicada al proyecto en la nube.
+
+- Tablas: `eventos`, `participantes`, `respuestas`, `contenidos`, `admins`. Todas con RLS.
+- Públicas: `evento_publico`, `contenido_publico`, `guardar_contacto`, `enviar_respuesta`, `obtener_informe`, `ping`.
+- Solo admin: `estadisticas_evento`.
+- Tests: pegar los archivos de `supabase/tests/` en el SQL Editor (no dejan datos).
+- Textos del curso (preguntas, niveles, resultados, casos): tabla `contenidos`. Un caso que empiece con
+  `[completar` no se muestra.
+
+## Sumar una actividad
+
+1. Carpeta nueva en `src/actividades/` con `Formulario` e `Informe`, y su línea en `registro.ts`.
+2. Migración: ampliar el check de `eventos.actividad`, crear las funciones de validación y cálculo, y sumar el
+   caso en `guardar_contacto`, `enviar_respuesta` y `obtener_informe`.
+
+## Publicación (pendiente)
+
+Vercel, con las dos variables de entorno. `vercel.json` ya deja el rewrite de la SPA y un cron diario
+(`/api/keepalive`) para que el plan gratuito de Supabase no pause el proyecto. El subdominio está por definir.
+El plan gratuito no hace backups: exportar los datos después de cada curso.
