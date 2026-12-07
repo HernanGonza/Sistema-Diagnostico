@@ -27,6 +27,7 @@ Para probar desde el celular en la misma red wifi: `npm run dev -- --host`.
 se habilitan agregando su `user_id` a la tabla `admins`.
 
 - **Eventos:** crear, abrir o cerrar, descargar el QR. "Vaciar" aparece solo en eventos de prueba.
+  "Borrar" elimina cualquier evento con sus contactos y respuestas, con confirmación.
 - **Participantes:** ordenados por costo (a quién llamar primero), con WhatsApp, estado, notas y CSV.
 - **Presentar:** teclas `1`–`5` y flechas cambian de vista, `Esc` vuelve, `F` pantalla completa, `G` guía.
 - **Guía:** abrirla en el celular, con el mismo usuario. "Mostrar en pantalla" maneja el proyector.

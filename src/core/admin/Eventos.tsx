@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import QRCode from "qrcode";
 import { Link } from "react-router";
 
+import { Confirmacion, Dialogo, type Pedido } from "./Dialogo";
 import { paneles } from "./panel";
 import { enlaceEvento, leerContenidos, supabase, type EventoAdmin } from "./supabase";
 
@@ -32,6 +33,7 @@ export function Eventos() {
   const [filas, setFilas] = useState<Fila[]>();
   const [editando, setEditando] = useState<Partial<EventoAdmin>>();
   const [qr, setQr] = useState<{ titulo: string; url: string }>();
+  const [pedido, setPedido] = useState<Pedido>();
   const [error, setError] = useState("");
 
   const cargar = useCallback(async () => {
@@ -52,16 +54,47 @@ export function Eventos() {
     cargar();
   };
 
+  const cuenta = (e: Fila) => `${e.respuestas[0]?.count ?? 0} respuestas y ${e.participantes[0]?.count ?? 0} contactos`;
+
   // Solo eventos de prueba: sirve para limpiar después de usar el simulador.
-  const vaciar = async (e: Fila) => {
-    if (!window.confirm(`¿Borrar todas las respuestas y contactos de "${e.nombre}"?`)) return;
-    const { error } = await supabase.from("participantes").delete().eq("evento_id", e.id);
-    const otra = await supabase.from("respuestas").delete().eq("evento_id", e.id);
-    // También se reinicia lo marcado en la guía y el guion, para volver a ensayar.
-    const estado = await supabase.from("eventos").update({ estado_presentacion: {} }).eq("id", e.id);
-    if (error || otra.error || estado.error) setError("No se pudo borrar.");
-    cargar();
-  };
+  const vaciar = (e: Fila) =>
+    setPedido({
+      titulo: `Vaciar "${e.nombre}"`,
+      texto: <p>Se borran sus {cuenta(e)}. El evento y su QR siguen funcionando.</p>,
+      accion: "Vaciar",
+      hacer: async () => {
+        const { error } = await supabase.from("participantes").delete().eq("evento_id", e.id);
+        const otra = await supabase.from("respuestas").delete().eq("evento_id", e.id);
+        // También se reinicia lo marcado en la guía y el guion, para volver a ensayar.
+        const estado = await supabase.from("eventos").update({ estado_presentacion: {} }).eq("id", e.id);
+        await cargar();
+        if (error || otra.error || estado.error) return "No se pudo borrar. Probá de nuevo.";
+      },
+    });
+
+  // Al borrar el evento, la base borra en cascada sus contactos y respuestas.
+  const borrar = (e: Fila) =>
+    setPedido({
+      titulo: `Borrar "${e.nombre}"`,
+      texto: (
+        <>
+          <p>
+            Se borra el evento con sus {cuenta(e)}. El QR y el link /{e.slug} dejan de funcionar.
+          </p>
+          {!e.es_prueba && !!e.participantes[0]?.count && (
+            <p className="font-bold text-error">
+              No es un evento de prueba. Si querés conservar los contactos, exportá antes el CSV desde Participantes.
+            </p>
+          )}
+        </>
+      ),
+      accion: "Borrar evento",
+      hacer: async () => {
+        const { data, error } = await supabase.from("eventos").delete().eq("id", e.id).select("id");
+        if (error || !data?.length) return "No se pudo borrar. Probá de nuevo.";
+        await cargar();
+      },
+    });
 
   return (
     <>
@@ -125,6 +158,9 @@ export function Eventos() {
                 Vaciar
               </button>
             )}
+            <button className="mono-label text-error underline" onClick={() => borrar(e)}>
+              Borrar
+            </button>
           </li>
         ))}
         </ul>
@@ -141,19 +177,8 @@ export function Eventos() {
         />
       )}
       {qr && <Qr {...qr} cerrar={() => setQr(undefined)} />}
+      {pedido && <Confirmacion {...pedido} cerrar={() => setPedido(undefined)} />}
     </>
-  );
-}
-
-function Dialogo({ children, cerrar }: { children: React.ReactNode; cerrar: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    if (!ref.current?.open) ref.current?.showModal();
-  }, []);
-  return (
-    <dialog ref={ref} onClose={cerrar} className="m-auto w-[min(34rem,92vw)] border border-ink p-6 backdrop:bg-ink/60">
-      {children}
-    </dialog>
   );
 }
 
