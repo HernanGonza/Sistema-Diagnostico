@@ -1,4 +1,4 @@
-// Actividad al comenzar: buscarse en Google Maps y contar lo que se ve. No suma ni resta en el índice.
+// Actividad al comenzar: buscarse en Google Maps y contar lo que se ve. Es obligatoria: de acá sale la respuesta a p1.
 import { useState } from "react";
 
 import { Barra, MensajeError } from "../../core/marca/campos";
