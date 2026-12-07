@@ -6,6 +6,7 @@ import { pesos } from "../../core/admin/supabase";
 import {
   DIMENSIONES,
   FRENTES,
+  masFaltan,
   nombreDe,
   porcentaje,
   type Dimension,
@@ -247,6 +248,48 @@ function Costo({ datos, contenidos }: PropsVista) {
   );
 }
 
+function TeEncuentran({ datos, contenidos }: PropsVista) {
+  const b = datos.busqueda;
+  if (!b) return <p className="display flex h-full items-center justify-center text-center text-[2.4em]">Esperando al menos 3 búsquedas</p>;
+  const faltan = masFaltan(b, contenidos.busqueda);
+  return (
+    <div className="grid h-full grid-cols-3 gap-[1em] chico:h-auto chico:grid-cols-1">
+      <Tarjeta titulo="Buscando por lo que venden">
+        <div className="flex h-full flex-col justify-center gap-[1.5em]">
+          <div className="text-center">
+            <p className="display text-[7em] leading-[1.15]! text-tierra tabular-nums">{porcentaje(b.rubro.no, b.total)}%</p>
+            <p className="text-[1.4em] font-bold">no apareció</p>
+          </div>
+          {(contenidos.busqueda.rubro as { valor: "si" | "abajo" | "no"; nombre: string }[]).map((o) => (
+            <Barra key={o.valor} etiqueta={o.nombre} valor={b.rubro[o.valor]} ancho={porcentaje(b.rubro[o.valor], b.total)} />
+          ))}
+        </div>
+      </Tarjeta>
+      <Tarjeta titulo="Buscando por el nombre">
+        <div className="flex h-full flex-col items-center justify-center gap-[1.5em] text-center">
+          <div>
+            <p className="display text-[5em] leading-[1.15]! tabular-nums">{porcentaje(b.total - b.con_ficha, b.total)}%</p>
+            <p className="text-[1.4em]">no está en el mapa</p>
+          </div>
+          {b.con_ficha > 0 && (
+            <div>
+              <p className="display text-[5em] leading-[1.15]! tabular-nums">{porcentaje(b.incompletas, b.con_ficha)}%</p>
+              <p className="text-[1.4em]">de las fichas tiene algo incompleto</p>
+            </div>
+          )}
+        </div>
+      </Tarjeta>
+      <Tarjeta titulo="Lo que más falta">
+        <div className="flex h-full flex-col justify-around chico:gap-3">
+          {faltan.map((f) => (
+            <Barra key={f.id} etiqueta={f.nombre} valor={f.n} ancho={porcentaje(f.n, b.con_ficha)} />
+          ))}
+        </div>
+      </Tarjeta>
+    </div>
+  );
+}
+
 // ---------- piezas ----------
 
 export function Tarjeta({ titulo, children }: { titulo: string; children: ReactNode }) {
@@ -355,6 +398,7 @@ function useAnimado(destino: number) {
 
 export const VISTAS = [
   { id: "panorama", nombre: "Panorama", Vista: Panorama },
+  { id: "busqueda", nombre: "Te encuentran", Vista: TeEncuentran },
   { id: "frentes", nombre: "Frentes", Vista: Frentes },
   { id: "quienes", nombre: "Quiénes están", Vista: Quienes },
   { id: "costo", nombre: "Lo que cuesta", Vista: Costo },

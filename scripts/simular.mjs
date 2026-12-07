@@ -60,7 +60,49 @@ async function clienteDelBar(i) {
   });
 }
 
+// Decidir con datos: primera ronda para todos. La segunda, solo si ya está habilitada desde la presentación.
+const carta = ["cafe", "cerveza", "menu", "hamburguesa", "pizza", "vino_casa", "picada", "trago", "licuados", "vino_alta"];
+const elegirCinco = (inclinacion) => {
+  const quedan = [...carta];
+  const sacar = (preferidos) => {
+    const id = elegir(quedan.map((p) => [p, preferidos.includes(p) ? 6 : 1]));
+    return quedan.splice(quedan.indexOf(id), 1)[0];
+  };
+  const [falta, promo, fuera] = inclinacion;
+  return { falta: [sacar(falta), sacar(falta)], promocionar: [sacar(promo), sacar(promo)], sacar: [sacar(fuera)] };
+};
+const intuicion = [["cafe", "hamburguesa", "cerveza"], ["menu", "hamburguesa"], ["vino_alta", "licuados"]];
+const conDatos = [["picada", "pizza", "cerveza"], ["trago", "pizza"], ["vino_alta"]];
+
+async function duenoDelBar(i) {
+  const token = await rpc("enviar_respuesta", {
+    p_slug: slug,
+    p_envio_id: crypto.randomUUID(),
+    p_datos: {
+      participante: {
+        nombre: `Simulado ${i}`,
+        negocio: `Negocio de prueba ${i}`,
+        whatsapp: `3755${String(azar(1000000)).padStart(6, "0")}`,
+        email: `simulado${i}@example.com`,
+        consentimiento: true,
+      },
+      r1: elegirCinco(intuicion),
+    },
+  });
+  await rpc("completar_ronda2", { p_token: token, p_ronda: elegirCinco(conDatos) }).catch((e) => {
+    if (!e.message.includes("habilitada")) throw e;
+  });
+}
+
 for (let i = 1; i <= cantidad; i++) {
+  if (evento.actividad === "decidir") {
+    await duenoDelBar(i).then(
+      () => console.log(`${i}/${cantidad}`),
+      (e) => console.error(`${i}/${cantidad} falló: ${e.message}`),
+    );
+    await new Promise((r) => setTimeout(r, rapido ? 100 : 1000 + azar(2000)));
+    continue;
+  }
   if (evento.actividad === "satisfaccion") {
     await clienteDelBar(i).then(
       () => console.log(`${i}/${cantidad}`),
@@ -76,6 +118,13 @@ for (let i = 1; i <= cantidad; i++) {
       return [`p${j + 1}`, x < p + nivel ? 2 : x < p + nivel + 0.3 ? 1 : 0];
     }),
   );
+  const hallado = elegir([["si", 3], ["abajo", 3], ["no", 4]]);
+  const conFicha = hallado !== "no" || Math.random() < 0.5;
+  const busqueda = {
+    rubro: hallado,
+    nombre: conFicha ? "si" : "no",
+    faltan: conFicha ? ["horarios", "fotos", "telefono", "ubicacion", "resenas", "respuestas"].filter((_, j) => Math.random() < [0.4, 0.5, 0.15, 0.1, 0.35, 0.6][j]) : [],
+  };
   try {
     await rpc("enviar_respuesta", {
       p_slug: slug,
@@ -91,6 +140,7 @@ for (let i = 1; i <= cantidad; i++) {
           consentimiento: true,
         },
         respuestas,
+        busqueda,
         calculadora: {
           horas: 2 + azar(20),
           valor_hora: 3000 + azar(8) * 1000,

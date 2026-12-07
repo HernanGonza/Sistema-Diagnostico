@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { leerContenidos, supabase, type EventoAdmin } from "./supabase";
 
 export type Filtros = { rubro?: string; empleados?: string; localidad?: string; rol?: string };
-export type Estado = { vista: string; frente?: string; pregunta?: string; filtros: Filtros; vistos: string[]; ocultos: string[]; inicio?: number };
+export type Estado = { vista: string; frente?: string; pregunta?: string; filtros: Filtros; vistos: string[]; ocultos: string[]; inicio?: number; ronda2?: boolean };
 
 const INICIAL: Estado = { vista: "recepcion", filtros: {}, vistos: [], ocultos: [] };
 const completar = (e: unknown): Estado => ({ ...INICIAL, ...(e as Partial<Estado> | null) });
@@ -116,7 +116,8 @@ export function useEstadisticas<T>(id: string, filtros: Filtros) {
         .channel(`respuestas:${id}:${Math.random().toString(36).slice(2)}`)
         .on(
           "postgres_changes",
-          { event: "INSERT", schema: "public", table: "respuestas", filter: `evento_id=eq.${id}` },
+          // También las modificaciones: la segunda ronda completa una respuesta que ya existe.
+          { event: "*", schema: "public", table: "respuestas", filter: `evento_id=eq.${id}` },
           () => {
             espera ??= setTimeout(() => {
               espera = undefined;

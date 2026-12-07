@@ -18,4 +18,8 @@ export const actividades: Record<string, Actividad> = {
     Formulario: lazy(() => import("./satisfaccion/Formulario")),
     Informe: lazy(() => import("./satisfaccion/Informe")),
   },
+  decidir: {
+    Formulario: lazy(() => import("./decidir/Formulario")),
+    Informe: lazy(() => import("./decidir/Informe")),
+  },
 };

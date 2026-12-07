@@ -32,6 +32,7 @@ se habilitan agregando su `user_id` a la tabla `admins`.
 - **Guía:** abrirla en el celular, con el mismo usuario. "Mostrar en pantalla" maneja el proyector.
 
 - **Guion:** lo que dice y hace cada presentador, bloque por bloque, con reloj y datos de la sala. Se edita en Contenidos.
+- En el diagnóstico, antes de las preguntas cada uno se busca en Google Maps; se proyecta en "Te encuentran".
 - **Contenidos:** preguntas, niveles, textos de resultado, casos, guía del curso y textos generales.
 - **Estadísticas:** promedios por rubro y localidad de todos los eventos reales, con CSV.
 
@@ -45,6 +46,10 @@ Se elige al crear el evento y no se puede cambiar.
 - **Satisfacción de clientes:** la sala responde como clientes de un bar ficticio. Con el mismo QR, el servidor
   reparte los roles (satisfecho, neutral, insatisfecho) a medida que entran. Para participar se pide nombre,
   negocio, WhatsApp y email. Los comentarios se proyectan sin nombre y se pueden ocultar.
+
+- **Decidir con datos:** cada uno decide sobre la carta del bar viendo solo las ventas. Queda en espera, y cuando se
+  toca "Habilitar segunda ronda" (proyector, guía o guion) se le abre la segunda con más datos.
+  Simulador: `npm run simular -- prueba-decidir 30`.
 
 ## Variables de entorno
 

@@ -1,7 +1,7 @@
 // Guía del capacitador: temas ordenados por la brecha de la sala. No se proyecta.
 import type { PropsVista } from "./Tablero";
 import { pesos } from "../../core/admin/supabase";
-import { nombreDe, porcentaje, type Pregunta } from "./estadisticas";
+import { masFaltan, nombreDe, porcentaje, type Pregunta } from "./estadisticas";
 
 export function Temario({ datos, contenidos, estado, cambiar }: PropsVista) {
   if (!datos.suficiente)
@@ -74,6 +74,19 @@ export function Temario({ datos, contenidos, estado, cambiar }: PropsVista) {
           </li>
         ))}
       </ol>
+      {datos.busqueda && (
+        <section className="border border-dashed border-muted p-3">
+          <h3 className="font-extrabold">Se buscaron en el mapa</h3>
+          <p>No apareció por lo que vende: {porcentaje(datos.busqueda.rubro.no, datos.busqueda.total)}%.</p>
+          <p>No está en el mapa: {porcentaje(datos.busqueda.total - datos.busqueda.con_ficha, datos.busqueda.total)}%.</p>
+          {masFaltan(datos.busqueda, contenidos.busqueda)[0]!.n > 0 && (
+            <p>Lo que más falta en las fichas: {masFaltan(datos.busqueda, contenidos.busqueda)[0]!.nombre.toLowerCase()}.</p>
+          )}
+          <button className="btn-dashed mt-2 w-full" onClick={() => cambiar({ vista: "busqueda" })}>
+            Mostrar en pantalla
+          </button>
+        </section>
+      )}
       <section className="border border-dashed border-muted p-3">
         <h3 className="font-extrabold">Para comentar la calculadora</h3>
         <p>La sala pierde {pesos.format(datos.costos.total)} por mes.</p>

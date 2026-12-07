@@ -21,6 +21,8 @@ type Datos = {
   texto_resultado: string;
   caso: string | null;
   proximo_paso: string;
+  busqueda: { rubro: string; nombre: string; faltan: string[] } | null;
+  busqueda_textos: { faltan: { id: string; nombre: string }[] };
 };
 
 const pesos = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
@@ -126,6 +128,28 @@ export default function Informe({ datos }: { datos: Datos }) {
             })}
           </ul>
         </Seccion>
+
+        {datos.busqueda && (
+          <Seccion etiqueta="Cómo te ven en el mapa">
+            <p className="text-xl font-bold leading-snug">
+              {datos.busqueda.rubro === "si"
+                ? "Apareciste entre los primeros al buscar lo que vendés."
+                : datos.busqueda.rubro === "abajo"
+                  ? "Aparecés al buscar lo que vendés, pero después de otros."
+                  : "No apareciste al buscar lo que vendés."}
+            </p>
+            <p className="mt-2 leading-snug">
+              {datos.busqueda.nombre === "no"
+                ? "No encontraste tu negocio en el mapa buscando por el nombre."
+                : datos.busqueda.faltan.length
+                  ? `En tu ficha falta o está desactualizado: ${datos.busqueda_textos.faltan
+                      .filter((f) => datos.busqueda!.faltan.includes(f.id))
+                      .map((f) => f.nombre.toLowerCase())
+                      .join(", ")}.`
+                  : "Tu ficha está completa y al día."}
+            </p>
+          </Seccion>
+        )}
 
         {datos.comparacion && (
           <Seccion etiqueta="Cómo estás frente a otros">

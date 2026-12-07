@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 
+import { BotonRonda2 } from "../../actividades/decidir/Tablero";
 import { Aviso, Cargando } from "../marca/Pagina";
 import { paneles } from "./panel";
 import { useEstadisticas, usePresentacion } from "./presentacion";
@@ -13,6 +14,8 @@ export type Bloque = {
   quien: string;
   vista: string;
   opcional: boolean;
+  /** Botón propio del bloque: habilitar la segunda ronda. */
+  accion?: "ronda2";
   decir: string[];
   hacer: string[];
 };
@@ -141,6 +144,11 @@ export function Guion() {
                   </div>
                 </div>
               </details>
+              {b.accion === "ronda2" && (
+                <div className="px-3 pb-3 print:hidden">
+                  <BotonRonda2 estado={estado} cambiar={cambiar} />
+                </div>
+              )}
               <div className="flex gap-2 px-3 pb-3 print:hidden">
                 {b.vista && (
                   <button

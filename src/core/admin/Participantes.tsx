@@ -19,6 +19,8 @@ const MENSAJES: Record<string, string> = {
     "Hola {nombre}, soy de Tacuara. Vimos juntos el diagnóstico digital de {negocio}. ¿Te quedó alguna duda sobre el resultado?",
   satisfaccion:
     "Hola {nombre}, soy de Tacuara. Compartimos la capacitación sobre conocer al cliente. ¿Cómo lo estás viendo en {negocio}?",
+  decidir:
+    "Hola {nombre}, soy de Tacuara. Compartimos la capacitación sobre decidir con datos. ¿Cómo lo estás viendo en {negocio}?",
 };
 
 type Fila = {
@@ -35,11 +37,24 @@ type Fila = {
   notas: string;
   created_at: string;
   eventos: { nombre: string; actividad: string };
-  respuestas: { resultado: { indice: number; nivel: number; frente_debil: string; costo_total: number }; token: string }[];
+  respuestas: {
+    resultado: { indice: number; nivel: number; frente_debil: string; costo_total: number };
+    busqueda: { rubro: string; nombre: string; faltan: string[] } | null;
+    token: string;
+  }[];
 };
 
 /** Resultado del diagnóstico, si esa fila tiene uno. */
 const diagnostico = (f: Fila) => (f.eventos.actividad === "diagnostico" ? f.respuestas[0]?.resultado : undefined);
+
+/** Dato para el seguimiento: cómo le fue al buscarse en el mapa. */
+function enElMapa(f: Fila) {
+  const b = f.respuestas[0]?.busqueda;
+  if (!b) return "";
+  if (b.nombre === "no") return "No está en el mapa";
+  if (b.rubro === "no") return "No aparece por lo que vende";
+  return b.faltan.length ? "Ficha incompleta" : "Ficha al día";
+}
 
 /** Prioridad de seguimiento: mayor costo primero; a igual costo, menor índice. El resto, al final. */
 function porPrioridad(a: Fila, b: Fila) {
@@ -66,7 +81,7 @@ export function Participantes() {
       for (let desde = 0; ; desde += 1000) {
         const { data, error } = await supabase
           .from("participantes")
-          .select("*, eventos(nombre, actividad), respuestas(resultado, token)")
+          .select("*, eventos(nombre, actividad), respuestas(resultado, token, busqueda:datos->busqueda)")
           .order("created_at")
           .range(desde, desde + 999);
         if (error) return setError("No se pudieron cargar los participantes.");
@@ -125,7 +140,7 @@ export function Participantes() {
       "participantes-tacuara.csv",
       aCsv([
         ["Fecha", "Evento", "También en", "Nombre", "Negocio", "Rubro", "Personas", "Localidad", "WhatsApp", "Email", "Índice", "Nivel",
-          "Frente más flojo", "Costo mensual", "Estado", "Notas", "Informe"],
+          "Frente más flojo", "Costo mensual", "En el mapa", "Estado", "Notas", "Informe"],
         ...visibles.map((f) => {
           const x = f.respuestas[0];
           const d = diagnostico(f);
@@ -144,6 +159,7 @@ export function Participantes() {
             !x ? "Sin terminar" : d ? nivel(d.nivel) : "Respondió",
             frente(d?.frente_debil),
             d?.costo_total ?? "",
+            enElMapa(f),
             ESTADOS.find(([v]) => v === f.estado_seguimiento)?.[1] ?? "",
             f.notas,
             d ? `${location.origin}/r/${x!.token}` : "",
@@ -197,6 +213,7 @@ export function Participantes() {
           [
             ["diagnostico", "Después del diagnóstico digital"],
             ["satisfaccion", "Después de satisfacción de clientes"],
+            ["decidir", "Después de decidir con datos"],
           ] as const
         ).map(([actividad, etiqueta]) => (
           <label key={actividad} className="mt-2 block max-w-3xl text-sm font-semibold">
@@ -267,7 +284,10 @@ export function Participantes() {
                     </td>
                     <td className="p-2 text-lg font-extrabold tabular-nums">{d?.indice ?? "—"}</td>
                     <td className="p-2">{!x ? <span className="text-tierra">Sin terminar</span> : d ? nivel(d.nivel) : "Respondió"}</td>
-                    <td className="p-2">{frente(d?.frente_debil)}</td>
+                    <td className="p-2">
+                      {frente(d?.frente_debil)}
+                      <span className="block text-muted">{enElMapa(f)}</span>
+                    </td>
                     <td className="p-2 tabular-nums">{d ? pesos.format(d.costo_total) : ""}</td>
                     <td className="p-2">
                       <select

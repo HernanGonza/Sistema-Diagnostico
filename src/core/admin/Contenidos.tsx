@@ -3,13 +3,16 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { FRENTES, nombreDe, ordenar, type Frente, type Pregunta } from "../../actividades/diagnostico/estadisticas";
+import type { Producto } from "../../actividades/decidir/estadisticas";
+import type { TextosBusqueda } from "../../actividades/diagnostico/PasoBusqueda";
 import type { Bloque as Guionado } from "./Guion";
 import { paneles } from "./panel";
 import { leerContenidos, supabase, type Opcion } from "./supabase";
 
 const SECCIONES: Record<string, string[]> = {
-  diagnostico: ["Preguntas", "Niveles", "Resultados", "Casos", "Guía del curso", "Generales", "Guion"],
+  diagnostico: ["Búsqueda", "Preguntas", "Niveles", "Resultados", "Casos", "Guía del curso", "Generales", "Guion"],
   satisfaccion: ["El bar", "Roles", "Preguntas", "Acciones", "Guion"],
+  decidir: ["El bar", "Productos", "Guion"],
 };
 
 type Contenidos = Record<string, any>;
@@ -37,7 +40,7 @@ export function Contenidos() {
 function Editor({ actividad }: { actividad: string }) {
   const [contenidos, setContenidos] = useState<Contenidos>();
   const secciones = SECCIONES[actividad]!;
-  const [seccion, setSeccion] = useState(secciones[0]!);
+  const [seccion, setSeccion] = useState(actividad === "diagnostico" ? "Preguntas" : secciones[0]!);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -88,8 +91,14 @@ function Editor({ actividad }: { actividad: string }) {
           <Satisfaccion key={seccion} seccion={seccion} c={contenidos} guardar={guardar} />
         </div>
       )}
+      {contenidos && actividad === "decidir" && seccion !== "Guion" && (
+        <div className="mt-6 flex max-w-3xl flex-col gap-8">
+          <Decidir key={seccion} seccion={seccion} c={contenidos} guardar={guardar} />
+        </div>
+      )}
       {contenidos && actividad === "diagnostico" && seccion !== "Guion" && (
         <div className="mt-6 flex max-w-3xl flex-col gap-8">
+          {seccion === "Búsqueda" && <BusquedaMapa c={contenidos} guardar={guardar} />}
           {seccion === "Preguntas" && <Preguntas c={contenidos} guardar={guardar} />}
           {seccion === "Niveles" && (
             <Bloque
@@ -132,6 +141,34 @@ function Editor({ actividad }: { actividad: string }) {
         </div>
       )}
     </>
+  );
+}
+
+/** Textos de la actividad del mapa. Las opciones quedan fijas; se edita cómo se leen. */
+function BusquedaMapa({ c, guardar }: { c: Contenidos; guardar: Guardar }) {
+  const campos = [
+    ["titulo", "Título"],
+    ["instruccion", "Consigna"],
+    ["pregunta_rubro", "Pregunta: búsqueda por lo que vende"],
+    ["pregunta_nombre", "Pregunta: búsqueda por el nombre"],
+    ["pregunta_faltan", "Pregunta: qué falta en la ficha"],
+  ] as const;
+  return (
+    <Bloque titulo="Actividad al comenzar el test" valor={c.busqueda as TextosBusqueda} guardar={(v) => guardar("busqueda", v)}>
+      {(v, poner) => (
+        <>
+          {campos.map(([k, etiqueta]) => (
+            <Texto key={k} etiqueta={etiqueta} largo valor={v[k]} cambiar={(x) => poner({ ...v, [k]: x })} />
+          ))}
+          {v.rubro.map((o, i) => (
+            <Texto key={o.valor} etiqueta={`Respuesta ${i + 1} de la búsqueda`} valor={o.nombre} cambiar={(x) => poner({ ...v, rubro: con(v.rubro, i, { ...o, nombre: x }) })} />
+          ))}
+          {v.faltan.map((o, i) => (
+            <Texto key={o.id} etiqueta={`Dato de la ficha ${i + 1}`} valor={o.nombre} cambiar={(x) => poner({ ...v, faltan: con(v.faltan, i, { ...o, nombre: x }) })} />
+          ))}
+        </>
+      )}
+    </Bloque>
   );
 }
 
@@ -314,6 +351,60 @@ function Satisfaccion({ seccion, c, guardar }: { seccion: string; c: Contenidos;
               {v.acciones.map((t, i) => (
                 <Texto key={i} etiqueta={`Acción ${i + 1}`} largo valor={t} cambiar={(x) => poner({ ...v, acciones: con(v.acciones, i, x) })} />
               ))}
+              <Texto etiqueta="Pregunta para la sala" largo valor={v.pregunta} cambiar={(x) => poner({ ...v, pregunta: x })} />
+            </>
+          )}
+        </Bloque>
+      ))}
+    </>
+  );
+}
+
+/** Textos y carta de "Decidir con datos". La cantidad de productos queda fija. */
+function Decidir({ seccion, c, guardar }: { seccion: string; c: Contenidos; guardar: Guardar }) {
+  if (seccion === "El bar") {
+    const campos = [
+      ["bienvenida", "Bienvenida"],
+      ["consigna1", "Consigna de la primera ronda"],
+      ["espera", "Mensaje mientras esperan"],
+      ["consigna2", "Consigna de la segunda ronda"],
+      ["cierre", "Frase de cierre"],
+      ["consentimiento", "Consentimiento"],
+    ] as const;
+    return (
+      <>
+        <Bloque titulo="Nombre del negocio ficticio" valor={c.negocio as { nombre: string }} guardar={(v) => guardar("negocio", v)}>
+          {(v, poner) => <Texto etiqueta="Nombre" valor={v.nombre} cambiar={(x) => poner({ nombre: x })} />}
+        </Bloque>
+        <Bloque titulo="Textos del formulario" valor={c.textos as Record<string, string>} guardar={(v) => guardar("textos", v)}>
+          {(v, poner) => campos.map(([k, etiqueta]) => <Texto key={k} etiqueta={etiqueta} largo valor={v[k]!} cambiar={(x) => poner({ ...v, [k]: x })} />)}
+        </Bloque>
+      </>
+    );
+  }
+  const productos = c.productos as Producto[];
+  const numero = (t: string) => Number(t.replace(/\D/g, "").slice(0, 9));
+  return (
+    <>
+      <p className="text-muted">Lo que se carga en "Dato" lo lee el participante en la segunda ronda. La lectura solo se ve en la sala.</p>
+      {productos.map((p, i) => (
+        <Bloque
+          key={p.id}
+          titulo={p.nombre}
+          valor={{ ...p, vendidos: String(p.vendidos), ganancia: String(p.ganancia), ...(c[`lectura.${p.id}`] as { lectura: string; pregunta: string }) }}
+          guardar={async (v) => {
+            const { lectura, pregunta, ...resto } = v;
+            const producto = { ...resto, vendidos: numero(resto.vendidos), ganancia: numero(resto.ganancia) };
+            return (await guardar("productos", con(productos, i, producto))) && guardar(`lectura.${p.id}`, { lectura, pregunta });
+          }}
+        >
+          {(v, poner) => (
+            <>
+              <Texto etiqueta="Nombre" valor={v.nombre} cambiar={(x) => poner({ ...v, nombre: x })} />
+              <Texto etiqueta="Vendidos en el mes" valor={v.vendidos} cambiar={(x) => poner({ ...v, vendidos: x.replace(/\D/g, "") })} />
+              <Texto etiqueta="Ganancia por unidad, en pesos" valor={v.ganancia} cambiar={(x) => poner({ ...v, ganancia: x.replace(/\D/g, "") })} />
+              <Texto etiqueta="Dato" largo valor={v.dato} cambiar={(x) => poner({ ...v, dato: x })} />
+              <Texto etiqueta="Lo que mostraban los datos" largo valor={v.lectura} cambiar={(x) => poner({ ...v, lectura: x })} />
               <Texto etiqueta="Pregunta para la sala" largo valor={v.pregunta} cambiar={(x) => poner({ ...v, pregunta: x })} />
             </>
           )}

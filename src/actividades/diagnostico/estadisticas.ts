@@ -3,7 +3,16 @@ export type Dimension = "rubro" | "empleados" | "localidad";
 export type Segmento = { valor: string; oculto?: boolean; n?: number; indice?: number; costo?: number };
 export type Reparto = { no: number; parcial: number; si: number };
 
+export type ResumenBusqueda = {
+  total: number;
+  rubro: { si: number; abajo: number; no: number };
+  con_ficha: number;
+  incompletas: number;
+  faltan: Record<string, number>;
+};
+
 export type Estadisticas = {
+  busqueda?: ResumenBusqueda | null;
   total: number;
   total_sala: number;
   suficiente: boolean;
@@ -44,4 +53,11 @@ export function ordenar(contenidos: Record<string, any>, dimension: Dimension, v
   return [...valores].sort(
     (a, b) => Number(a === "otro") - Number(b === "otro") || nombre(a).localeCompare(nombre(b), "es"),
   );
+}
+
+/** Lo que más falta en las fichas, de mayor a menor. */
+export function masFaltan(b: ResumenBusqueda, textos: { faltan: { id: string; nombre: string }[] }) {
+  return textos.faltan
+    .map((f) => ({ ...f, n: b.faltan[f.id] ?? 0 }))
+    .sort((a, c) => c.n - a.n);
 }

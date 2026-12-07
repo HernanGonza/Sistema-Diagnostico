@@ -7,6 +7,7 @@ import { Bauhaus, palettes } from "../../core/marca/bauhaus";
 import { Barra, Campo, MensajeError } from "../../core/marca/campos";
 import { Aviso, Cargando, Pagina } from "../../core/marca/Pagina";
 import type { Evento } from "../registro";
+import { BUSQUEDA_VACIA, busquedaCompleta, PasoBusqueda, type Busqueda, type TextosBusqueda } from "./PasoBusqueda";
 
 type Opcion = { valor: string; nombre: string };
 type Contenido = {
@@ -17,6 +18,7 @@ type Contenido = {
   rubros: Opcion[];
   empleados: Opcion[];
   localidades: string[];
+  busqueda: TextosBusqueda;
 };
 
 type Participante = {
@@ -32,11 +34,13 @@ type Participante = {
 
 type Borrador = {
   envioId: string;
-  /** 0 bienvenida, 1 datos, 2..n+1 preguntas, n+2 calculadora */
+  /** 0 bienvenida, 1 datos, 2 búsqueda en el mapa, 3..n+2 preguntas, n+3 calculadora */
   paso: number;
   participante: Participante;
   respuestas: Record<string, number>;
   calculadora: Record<string, string>;
+  /** Un borrador guardado antes de esta actividad no la tiene. */
+  busqueda?: Busqueda;
 };
 
 type Errores = Record<string, string>;
@@ -107,7 +111,7 @@ export default function Formulario({ evento }: { evento: Evento }) {
   if (!contenido) return <Cargando />;
 
   const { preguntas } = contenido;
-  const pasoCalculadora = preguntas.length + 2;
+  const pasoCalculadora = preguntas.length + 3;
   const paso = Math.min(borrador.paso, pasoCalculadora);
   const token = leer<string>(`${clave}:informe`);
   const verInforme = token && (
@@ -134,7 +138,7 @@ export default function Formulario({ evento }: { evento: Evento }) {
           </h1>
           <p className="text-lg leading-snug">{contenido.textos.bienvenida}</p>
           <p className="mono-label">
-            4 minutos · {preguntas.length + contenido.calculadora.length} preguntas
+            6 minutos · {preguntas.length + contenido.calculadora.length} preguntas
           </p>
         </div>
         <Barra>
@@ -270,9 +274,22 @@ export default function Formulario({ evento }: { evento: Evento }) {
     );
   }
 
+  const busqueda = borrador.busqueda ?? BUSQUEDA_VACIA;
+  if (paso === 2)
+    return (
+      <PasoBusqueda
+        textos={contenido.busqueda}
+        localidad={borrador.participante.localidad}
+        valor={busqueda}
+        cambiar={(v) => setBorrador((b) => ({ ...b, busqueda: v }))}
+        volver={() => ir(1)}
+        seguir={() => ir(3)}
+      />
+    );
+
   // ---------- Test: una pregunta por pantalla ----------
   if (paso < pasoCalculadora) {
-    const numero = paso - 1;
+    const numero = paso - 2;
     const pregunta = preguntas[numero - 1]!;
     const elegir = (valor: number) => {
       if (avanzando.current) return;
@@ -334,8 +351,9 @@ export default function Formulario({ evento }: { evento: Evento }) {
       document.getElementById(Object.keys(faltan)[0]!)?.focus();
       return;
     }
+    if (!busquedaCompleta(busqueda)) return ir(2);
     const sinResponder = preguntas.findIndex((q) => borrador.respuestas[q.id] === undefined);
-    if (sinResponder >= 0) return ir(sinResponder + 2);
+    if (sinResponder >= 0) return ir(sinResponder + 3);
 
     setErrores({});
     setEnviando("enviando");
@@ -345,7 +363,12 @@ export default function Formulario({ evento }: { evento: Evento }) {
         const nuevo = await rpc<string>("enviar_respuesta", {
           p_slug: evento.slug,
           p_envio_id: borrador.envioId,
-          p_datos: { participante: borrador.participante, respuestas: borrador.respuestas, calculadora: numeros },
+          p_datos: {
+            participante: borrador.participante,
+            respuestas: borrador.respuestas,
+            calculadora: numeros,
+            busqueda,
+          },
         });
         guardar(`${clave}:informe`, nuevo);
         guardar(clave, null);
