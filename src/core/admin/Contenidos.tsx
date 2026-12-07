@@ -196,7 +196,7 @@ function Preguntas({ c, guardar }: { c: Contenidos; guardar: Guardar }) {
         {(v, poner) =>
           v.map((p, i) => (
             <fieldset key={p.id} className="flex flex-col gap-2">
-              <Texto etiqueta={`Pregunta ${i + 1}`} largo valor={p.texto} cambiar={(x) => poner(con(v, i, { ...p, texto: x }))} />
+              <Texto etiqueta={`Pregunta ${i + 1}${p.id === "p1" ? " (no se muestra: se calcula con la búsqueda en el mapa)" : ""}`} largo valor={p.texto} cambiar={(x) => poner(con(v, i, { ...p, texto: x }))} />
               <Texto etiqueta="Ayuda y ejemplo" largo valor={p.ayuda} cambiar={(x) => poner(con(v, i, { ...p, ayuda: x }))} />
             </fieldset>
           ))
@@ -394,7 +394,12 @@ function Decidir({ seccion, c, guardar }: { seccion: string; c: Contenidos; guar
           valor={{ ...p, vendidos: String(p.vendidos), ganancia: String(p.ganancia), ...(c[`lectura.${p.id}`] as { lectura: string; pregunta: string }) }}
           guardar={async (v) => {
             const { lectura, pregunta, ...resto } = v;
-            const producto = { ...resto, vendidos: numero(resto.vendidos), ganancia: numero(resto.ganancia) };
+            const producto = {
+              ...resto,
+              vendidos: numero(resto.vendidos),
+              ganancia: numero(resto.ganancia),
+              arrastra: numero(String(resto.arrastra ?? "")),
+            };
             return (await guardar("productos", con(productos, i, producto))) && guardar(`lectura.${p.id}`, { lectura, pregunta });
           }}
         >
@@ -403,6 +408,11 @@ function Decidir({ seccion, c, guardar }: { seccion: string; c: Contenidos; guar
               <Texto etiqueta="Nombre" valor={v.nombre} cambiar={(x) => poner({ ...v, nombre: x })} />
               <Texto etiqueta="Vendidos en el mes" valor={v.vendidos} cambiar={(x) => poner({ ...v, vendidos: x.replace(/\D/g, "") })} />
               <Texto etiqueta="Ganancia por unidad, en pesos" valor={v.ganancia} cambiar={(x) => poner({ ...v, ganancia: x.replace(/\D/g, "") })} />
+              <Texto
+                etiqueta="Ganancia que arrastra en adicionales, en pesos (opcional)"
+                valor={String(v.arrastra || "")}
+                cambiar={(x) => poner({ ...v, arrastra: numero(x) })}
+              />
               <Texto etiqueta="Dato" largo valor={v.dato} cambiar={(x) => poner({ ...v, dato: x })} />
               <Texto etiqueta="Lo que mostraban los datos" largo valor={v.lectura} cambiar={(x) => poner({ ...v, lectura: x })} />
               <Texto etiqueta="Pregunta para la sala" largo valor={v.pregunta} cambiar={(x) => poner({ ...v, pregunta: x })} />

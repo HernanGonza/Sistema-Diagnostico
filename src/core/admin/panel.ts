@@ -110,6 +110,7 @@ export const paneles: Record<string, Panel> = {
         cambiaron: d.r2 ? `${porcentaje(d.cambiaron, d.total2)}%` : undefined,
         cambios: d.r2 ? d.cambios.toLocaleString("es-AR") : undefined,
       };
+      for (const [id, r] of Object.entries<{ no: number }>(d.propio ?? {})) valores[`no_${id}`] = `${porcentaje(r.no, d.total_propio)}%`;
       return Object.fromEntries(Object.entries(valores).filter(([, v]) => v !== undefined)) as Record<string, string>;
     },
   },

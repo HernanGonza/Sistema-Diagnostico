@@ -89,7 +89,9 @@ async function duenoDelBar(i) {
       r1: elegirCinco(intuicion),
     },
   });
-  await rpc("completar_ronda2", { p_token: token, p_ronda: elegirCinco(conDatos) }).catch((e) => {
+  const nivel = () => elegir([["si", 2], ["medio", 3], ["no", 5]]);
+  const propio = { ganancia: nivel(), costo: nivel(), parada: nivel() };
+  await rpc("completar_ronda2", { p_token: token, p_ronda: { ...elegirCinco(conDatos), propio } }).catch((e) => {
     if (!e.message.includes("habilitada")) throw e;
   });
 }

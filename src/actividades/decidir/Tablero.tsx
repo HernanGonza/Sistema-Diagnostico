@@ -4,7 +4,7 @@ import type { Estado } from "../../core/admin/presentacion";
 import { pesos } from "../../core/admin/supabase";
 import { porcentaje } from "../diagnostico/estadisticas";
 import { Barra, Tarjeta } from "../diagnostico/Tablero";
-import { CATEGORIAS, total, type Estadisticas, type Producto, type Votos } from "./estadisticas";
+import { CATEGORIAS, NIVELES, total, type Estadisticas, type PreguntaPropia, type Producto, type Votos } from "./estadisticas";
 
 type Props = PropsVista<Estadisticas>;
 
@@ -126,7 +126,7 @@ function Cambios({ datos, contenidos }: Props) {
 
 function Numeros({ contenidos }: Props) {
   const filas = [...(contenidos.productos as Producto[])].sort((a, b) => total(b) - total(a));
-  const maximo = Math.max(1, ...filas.map(total));
+  const maximo = Math.max(1, ...filas.map((p) => total(p) + (p.arrastra ?? 0)));
   const columnas = "grid grid-cols-[minmax(0,2fr)_1fr_1fr_minmax(0,3fr)] items-center gap-[0.8em]";
   return (
     <div className="flex h-full flex-col justify-around chico:h-auto chico:gap-2">
@@ -138,12 +138,16 @@ function Numeros({ contenidos }: Props) {
       </p>
       {filas.map((p) => (
         <div key={p.id} className={columnas}>
-          <span className="truncate font-extrabold">{p.nombre}</span>
+          <span className="min-w-0">
+            <span className="block truncate font-extrabold">{p.nombre}</span>
+            {!!p.arrastra && <span className="block truncate text-[0.75em] text-impact">+ {pesos.format(p.arrastra)} en adicionales</span>}
+          </span>
           <span className="text-right tabular-nums">{p.vendidos}</span>
           <span className="text-right tabular-nums">{pesos.format(p.ganancia)}</span>
           <span className="flex items-center gap-[0.5em]">
-            <span className="h-[1.1em] flex-1 bg-warm">
+            <span className="flex h-[1.1em] flex-1 bg-warm">
               <span className="block h-full bg-accent" style={{ width: `${(total(p) / maximo) * 100}%` }} />
+              {!!p.arrastra && <span className="block h-full bg-accent/40" style={{ width: `${(p.arrastra / maximo) * 100}%` }} />}
             </span>
             <strong className="w-[5.5em] text-right tabular-nums">{pesos.format(total(p))}</strong>
           </span>
@@ -185,9 +189,44 @@ function Lecturas({ contenidos, estado, cambiar }: Props) {
         <p>
           <strong>{pesos.format(total(p))}</strong> en el mes
         </p>
+        {!!p.arrastra && (
+          <p className="text-impact">
+            <strong>+ {pesos.format(p.arrastra)}</strong> en adicionales
+          </p>
+        )}
       </div>
       <p className="text-[1.5em] text-muted">{p.dato}</p>
       <p className="bg-ink p-[1em] text-[2em] font-bold leading-snug text-background">{contenidos[`lectura.${p.id}`]?.lectura}</p>
+    </div>
+  );
+}
+
+function Negocio({ datos, contenidos }: Props) {
+  if (!datos.propio)
+    return <p className="display flex h-full items-center justify-center text-center text-[2.4em]">Aparece al terminar la segunda ronda</p>;
+  const base = datos.total_propio!;
+  return (
+    <div className="flex h-full flex-col gap-[1em] chico:h-auto">
+      <p className="text-[1.4em]">Ahora, en el negocio de cada uno. {base} respuestas.</p>
+      <div className="grid min-h-0 flex-1 grid-cols-3 gap-[1em] chico:grid-cols-1">
+        {(contenidos.propio.preguntas as PreguntaPropia[]).map((p) => {
+          const r = datos.propio![p.id]!;
+          return (
+            <div key={p.id} className="flex flex-col justify-between gap-[1em] border border-dashed border-muted p-[1em]">
+              <p className="text-[1.3em] font-extrabold leading-snug">{p.texto}</p>
+              <p className="text-center">
+                <span className="display block text-[5em] leading-[1.15]! text-tierra tabular-nums">{porcentaje(r.no, base)}%</span>
+                <span className="text-[1.2em]">respondió que no</span>
+              </p>
+              <div className="flex flex-col gap-[0.4em]">
+                {NIVELES.map((n) => (
+                  <Barra key={n.id} etiqueta={n.nombre} valor={`${porcentaje(r[n.id], base)}%`} ancho={porcentaje(r[n.id], base)} />
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -198,4 +237,5 @@ export const VISTAS = [
   { id: "cambios", nombre: "Qué cambió", Vista: Cambios },
   { id: "numeros", nombre: "Los números", Vista: Numeros },
   { id: "lecturas", nombre: "Producto por producto", Vista: Lecturas },
+  { id: "negocio", nombre: "En tu negocio", Vista: Negocio },
 ];

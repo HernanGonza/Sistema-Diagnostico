@@ -33,6 +33,9 @@ se habilitan agregando su `user_id` a la tabla `admins`.
 
 - **Guion:** lo que dice y hace cada presentador, bloque por bloque, con reloj y datos de la sala. Se edita en Contenidos.
 - En el diagnóstico, antes de las preguntas cada uno se busca en Google Maps; se proyecta en "Te encuentran".
+  La pregunta p1 no se muestra: el servidor la calcula con esa búsqueda.
+- En "Decidir con datos", junto con la segunda ronda se responden tres preguntas sobre el negocio propio
+  (vista "En tu negocio", nivel y mensaje de WhatsApp en Participantes).
 - **Contenidos:** preguntas, niveles, textos de resultado, casos, guía del curso y textos generales.
 - **Estadísticas:** promedios por rubro y localidad de todos los eventos reales, con CSV.
 

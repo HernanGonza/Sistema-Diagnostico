@@ -52,7 +52,7 @@ export function Presentar() {
         <Link to="/admin" aria-label="Volver al panel" className="shrink-0">
           <Logo />
         </Link>
-        <nav className="flex gap-[0.4em] chico:order-last chico:w-full chico:flex-wrap">
+        <nav className="flex min-w-0 flex-wrap gap-[0.4em] chico:order-last chico:w-full">
           {pestanas.map((p, i) => (
             <button
               key={p.id}

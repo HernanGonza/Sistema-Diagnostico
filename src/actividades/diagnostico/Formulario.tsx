@@ -110,7 +110,8 @@ export default function Formulario({ evento }: { evento: Evento }) {
     );
   if (!contenido) return <Cargando />;
 
-  const { preguntas } = contenido;
+  // p1 ("aparece en Maps") no se pregunta: el servidor la calcula con la búsqueda.
+  const preguntas = contenido.preguntas.filter((q) => q.id !== "p1");
   const pasoCalculadora = preguntas.length + 3;
   const paso = Math.min(borrador.paso, pasoCalculadora);
   const token = leer<string>(`${clave}:informe`);

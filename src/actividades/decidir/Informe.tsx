@@ -7,10 +7,11 @@ import { ErrorApi, rpc } from "../../core/api";
 import { Bauhaus, palettes } from "../../core/marca/bauhaus";
 import { Cargando, Pagina } from "../../core/marca/Pagina";
 import { Carta } from "./Eleccion";
-import { VACIA, type Eleccion, type Producto } from "./estadisticas";
+import { VACIA, type Eleccion, type Nivel, type Producto, type Propio } from "./estadisticas";
+import { PasoPropio } from "./PasoPropio";
 
 type Datos = { completa: boolean; habilitada: boolean; abierto: boolean; r1: Eleccion; cambios: number | null; cierre: string };
-type Contenido = { textos: { consigna2: string; espera: string }; productos: Producto[] };
+type Contenido = { textos: { consigna2: string; espera: string }; productos: Producto[]; propio: Propio };
 
 const CADA = 4000;
 
@@ -20,6 +21,8 @@ export default function Informe({ datos: iniciales }: { datos: Datos }) {
   const [datos, setDatos] = useState(iniciales);
   const [contenido, setContenido] = useState<Contenido>();
   const [r2, setR2] = useState<Eleccion>(() => leer<Eleccion>(clave) ?? VACIA);
+  const [propio, setPropio] = useState<Record<string, Nivel>>(() => leer(`${clave}:propio`) ?? {});
+  const [enPropio, setEnPropio] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
 
@@ -65,15 +68,16 @@ export default function Informe({ datos: iniciales }: { datos: Datos }) {
   const abierta = !datos.completa && datos.habilitada && datos.abierto;
   useEffect(() => {
     if (abierta) window.scrollTo(0, 0);
-  }, [abierta]);
+  }, [abierta, enPropio]);
 
   const enviar = async () => {
     setEnviando(true);
     setError("");
     try {
-      await rpc("completar_ronda2", { p_token: token, p_ronda: r2 });
+      await rpc("completar_ronda2", { p_token: token, p_ronda: { ...r2, propio } });
       const nuevos = await rpc<Datos>("obtener_informe", { p_token: token });
       guardar(clave, null);
+      guardar(`${clave}:propio`, null);
       setDatos(nuevos);
       window.scrollTo(0, 0);
     } catch (e) {
@@ -85,6 +89,21 @@ export default function Informe({ datos: iniciales }: { datos: Datos }) {
 
   if (abierta) {
     if (!contenido) return <Cargando />;
+    if (enPropio)
+      return (
+        <PasoPropio
+          textos={contenido.propio}
+          valor={propio}
+          cambiar={(v) => {
+            setPropio(v);
+            guardar(`${clave}:propio`, v);
+          }}
+          volver={() => setEnPropio(false)}
+          enviando={enviando}
+          error={error}
+          enviar={enviar}
+        />
+      );
     return (
       <Pagina etiqueta="Segunda ronda">
         <Carta
@@ -97,9 +116,9 @@ export default function Informe({ datos: iniciales }: { datos: Datos }) {
             setR2(e);
             guardar(clave, e);
           }}
-          enviando={enviando}
-          error={error}
-          enviar={enviar}
+          enviando={false}
+          error=""
+          enviar={() => setEnPropio(true)}
         />
       </Pagina>
     );

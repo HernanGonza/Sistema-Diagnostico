@@ -20,7 +20,7 @@ const MENSAJES: Record<string, string> = {
   satisfaccion:
     "Hola {nombre}, soy de Tacuara. Compartimos la capacitación sobre conocer al cliente. ¿Cómo lo estás viendo en {negocio}?",
   decidir:
-    "Hola {nombre}, soy de Tacuara. Compartimos la capacitación sobre decidir con datos. ¿Cómo lo estás viendo en {negocio}?",
+    "Hola {nombre}, soy de Tacuara. Compartimos la capacitación sobre decidir con datos. En {negocio}, ¿ya pudiste ver {no_sabe}?",
 };
 
 type Fila = {
@@ -38,7 +38,14 @@ type Fila = {
   created_at: string;
   eventos: { nombre: string; actividad: string };
   respuestas: {
-    resultado: { indice: number; nivel: number; frente_debil: string; costo_total: number };
+    resultado: {
+      indice: number;
+      nivel: number;
+      frente_debil: string;
+      costo_total: number;
+      /** Solo en "decidir": respuestas sobre el negocio propio y puntos de 0 a 6. */
+      propio?: { puntos: number } & Record<string, unknown>;
+    };
     busqueda: { rubro: string; nombre: string; faltan: string[] } | null;
     token: string;
   }[];
@@ -56,17 +63,32 @@ function enElMapa(f: Fila) {
   return b.faltan.length ? "Ficha incompleta" : "Ficha al día";
 }
 
-/** Prioridad de seguimiento: mayor costo primero; a igual costo, menor índice. El resto, al final. */
+const propio = (f: Fila) => (f.eventos.actividad === "decidir" ? f.respuestas[0]?.resultado.propio : undefined);
+
+/** Cuánto conoce sus números, según lo que respondió en "decidir". */
+function nivelPropio(f: Fila) {
+  const p = propio(f);
+  return p ? (p.puntos <= 2 ? "Decide sin números" : p.puntos <= 4 ? "Números a medias" : "Sigue sus números") : "";
+}
+
+/**
+ * Prioridad de seguimiento. Diagnóstico: mayor costo primero y, a igual costo, menor índice.
+ * Después "decidir", de menos a más puntos. El resto, al final por fecha.
+ */
 function porPrioridad(a: Fila, b: Fila) {
   const x = diagnostico(a);
   const y = diagnostico(b);
-  if (!x || !y) return Number(!x) - Number(!y) || b.created_at.localeCompare(a.created_at);
+  if (!x || !y)
+    return (
+      Number(!x) - Number(!y) || (propio(a)?.puntos ?? 7) - (propio(b)?.puntos ?? 7) || b.created_at.localeCompare(a.created_at)
+    );
   return y.costo_total - x.costo_total || x.indice - y.indice;
 }
 
 export function Participantes() {
   const [filas, setFilas] = useState<Fila[]>();
   const [contenidos, setContenidos] = useState<Record<string, any>>({});
+  const [decidir, setDecidir] = useState<Record<string, any>>({});
   const [filtros, setFiltros] = useState({ evento: "", rubro: "", localidad: "", nivel: "" });
   const [mensajes, setMensajes] = useState<Record<string, string>>(() => ({
     ...MENSAJES,
@@ -91,6 +113,7 @@ export function Participantes() {
       setFilas(todas.sort(porPrioridad));
     })();
     leerContenidos("diagnostico").then(setContenidos, () => {});
+    leerContenidos("decidir").then(setDecidir, () => {});
   }, []);
 
   const rubro = (v: string) => (contenidos.rubros as Opcion[] | undefined)?.find((o) => o.valor === v)?.nombre ?? v;
@@ -123,6 +146,14 @@ export function Participantes() {
     ...new Set((filas ?? []).filter((x) => x.whatsapp === f.whatsapp && x.evento_id !== f.evento_id).map((x) => x.eventos.nombre)),
   ];
 
+  /** Lo primero que dijo no saber; si no, lo que sabe a medias. */
+  const noSabe = (f: Fila) => {
+    const p = propio(f);
+    const preguntas: { id: string; corto: string }[] = decidir.propio?.preguntas ?? [];
+    const falta = preguntas.find((q) => p?.[q.id] === "no") ?? preguntas.find((q) => p?.[q.id] === "medio");
+    return falta?.corto ?? "con qué datos estás decidiendo";
+  };
+
   const enlaceWhatsapp = (f: Fila) => {
     const r = diagnostico(f);
     const valores: Record<string, string> = {
@@ -130,6 +161,7 @@ export function Participantes() {
       negocio: f.negocio,
       frente: frente(r?.frente_debil).toLowerCase(),
       costo: r ? pesos.format(r.costo_total) : "",
+      no_sabe: noSabe(f),
     };
     const texto = (mensajes[f.eventos.actividad] ?? "").replace(/\{(\w+)\}/g, (todo, k) => valores[k] ?? todo);
     return `https://wa.me/${f.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(texto)}`;
@@ -156,7 +188,7 @@ export function Participantes() {
             f.whatsapp.replace(/\D/g, ""),
             f.email,
             d?.indice ?? "",
-            !x ? "Sin terminar" : d ? nivel(d.nivel) : "Respondió",
+            !x ? "Sin terminar" : d ? nivel(d.nivel) : nivelPropio(f) || "Respondió",
             frente(d?.frente_debil),
             d?.costo_total ?? "",
             enElMapa(f),
@@ -230,7 +262,7 @@ export function Participantes() {
             />
           </label>
         ))}
-        <p className="text-sm text-muted">Se reemplazan {"{nombre}, {negocio}, {frente} y {costo}"}.</p>
+        <p className="text-sm text-muted">Se reemplazan {"{nombre} y {negocio}"}. En el diagnóstico también {"{frente} y {costo}"}; en decidir con datos, {"{no_sabe}"}.</p>
       </details>
       {error && <p className="mt-3 font-semibold text-error">{error}</p>}
       {!filas && !error && <p className="mono-label mt-6">Cargando…</p>}
@@ -283,7 +315,7 @@ export function Participantes() {
                       )}
                     </td>
                     <td className="p-2 text-lg font-extrabold tabular-nums">{d?.indice ?? "—"}</td>
-                    <td className="p-2">{!x ? <span className="text-tierra">Sin terminar</span> : d ? nivel(d.nivel) : "Respondió"}</td>
+                    <td className="p-2">{!x ? <span className="text-tierra">Sin terminar</span> : d ? nivel(d.nivel) : nivelPropio(f) || "Respondió"}</td>
                     <td className="p-2">
                       {frente(d?.frente_debil)}
                       <span className="block text-muted">{enElMapa(f)}</span>
