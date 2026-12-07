@@ -10,9 +10,9 @@ import { paneles } from "./panel";
 import { leerContenidos, supabase, type Opcion } from "./supabase";
 
 const SECCIONES: Record<string, string[]> = {
-  diagnostico: ["Búsqueda", "Preguntas", "Niveles", "Resultados", "Casos", "Guía del curso", "Generales", "Guion"],
-  satisfaccion: ["El bar", "Roles", "Preguntas", "Acciones", "Guion"],
-  decidir: ["El bar", "Productos", "Guion"],
+  diagnostico: ["Búsqueda", "Preguntas", "Niveles", "Resultados", "Casos", "Guía del curso", "Generales", "Guion", "Reporte"],
+  satisfaccion: ["El bar", "Roles", "Preguntas", "Acciones", "Guion", "Reporte"],
+  decidir: ["El bar", "Productos", "Guion", "Reporte"],
 };
 
 type Contenidos = Record<string, any>;
@@ -85,18 +85,23 @@ function Editor({ actividad }: { actividad: string }) {
           <EditorGuion c={contenidos} guardar={guardar} />
         </div>
       )}
-      {contenidos && actividad === "satisfaccion" && seccion !== "Guion" && (
+      {contenidos && seccion === "Reporte" && (
+        <div className="mt-6 flex max-w-3xl flex-col gap-8">
+          <EditorReporte c={contenidos} guardar={guardar} />
+        </div>
+      )}
+      {contenidos && actividad === "satisfaccion" && seccion !== "Guion" && seccion !== "Reporte" && (
         <div className="mt-6 flex max-w-3xl flex-col gap-8">
           {/* key: cada sección arranca con su propio borrador */}
           <Satisfaccion key={seccion} seccion={seccion} c={contenidos} guardar={guardar} />
         </div>
       )}
-      {contenidos && actividad === "decidir" && seccion !== "Guion" && (
+      {contenidos && actividad === "decidir" && seccion !== "Guion" && seccion !== "Reporte" && (
         <div className="mt-6 flex max-w-3xl flex-col gap-8">
           <Decidir key={seccion} seccion={seccion} c={contenidos} guardar={guardar} />
         </div>
       )}
-      {contenidos && actividad === "diagnostico" && seccion !== "Guion" && (
+      {contenidos && actividad === "diagnostico" && seccion !== "Guion" && seccion !== "Reporte" && (
         <div className="mt-6 flex max-w-3xl flex-col gap-8">
           {seccion === "Búsqueda" && <BusquedaMapa c={contenidos} guardar={guardar} />}
           {seccion === "Preguntas" && <Preguntas c={contenidos} guardar={guardar} />}
@@ -421,6 +426,52 @@ function Decidir({ seccion, c, guardar }: { seccion: string; c: Contenidos; guar
         </Bloque>
       ))}
     </>
+  );
+}
+
+const LECTURAS: Record<string, string> = {
+  sala: "Participación",
+  niveles: "Niveles",
+  frentes: "Los cuatro frentes",
+  busqueda: "¿Te encuentran?",
+  quienes: "Quiénes estaban",
+  costos: "Lo que cuesta",
+  comparacion: "Comparación",
+  aspectos: "Por aspecto",
+  clientes: "Tipos de cliente",
+  comentarios: "Comentarios",
+  rondas: "Las dos rondas",
+  numeros: "Los números del bar",
+  negocio: "En sus negocios",
+};
+
+type MarcaReporte = { etiqueta: string; titulo1: string; titulo2: string; lecturas: Record<string, string> };
+
+/** Encabezado y párrafos del reporte en PDF. */
+function EditorReporte({ c, guardar }: { c: Contenidos; guardar: Guardar }) {
+  return (
+    <Bloque titulo="Reporte en PDF" valor={c.reporte as MarcaReporte} guardar={(v) => guardar("reporte", v)}>
+      {(v, poner) => (
+        <>
+          <Texto etiqueta="Etiqueta del encabezado" valor={v.etiqueta} cambiar={(x) => poner({ ...v, etiqueta: x })} />
+          <Texto etiqueta="Título, línea 1" valor={v.titulo1} cambiar={(x) => poner({ ...v, titulo1: x })} />
+          <Texto etiqueta="Título, línea 2" valor={v.titulo2} cambiar={(x) => poner({ ...v, titulo2: x })} />
+          <p className="text-sm text-muted">
+            Entre llaves van datos de la sala, como en el guion: {"{indice}, {frente}, {costo}, {nps}, {cambiaron}, {finalizacion}"}.
+          </p>
+          {Object.entries(v.lecturas).map(([clave, texto]) => (
+            <Texto
+              key={clave}
+              etiqueta={`Lectura: ${LECTURAS[clave] ?? clave}`}
+              largo
+              filas={3}
+              valor={texto}
+              cambiar={(x) => poner({ ...v, lecturas: { ...v.lecturas, [clave]: x } })}
+            />
+          ))}
+        </>
+      )}
+    </Bloque>
   );
 }
 

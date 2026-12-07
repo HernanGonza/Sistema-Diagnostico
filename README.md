@@ -28,6 +28,8 @@ se habilitan agregando su `user_id` a la tabla `admins`.
 
 - **Eventos:** crear, abrir o cerrar, descargar el QR. "Vaciar" aparece solo en eventos de prueba.
   "Borrar" elimina cualquier evento con sus contactos y respuestas, con confirmación.
+- **Reporte:** PDF de la sala, sin datos de personas, para entregar al organizador. Se guarda desde la impresión del
+  navegador. Textos en Contenidos → Reporte. "Finalizar" cierra el evento; "Reabrir" lo vuelve a abrir.
 - **Participantes:** ordenados por costo (a quién llamar primero), con WhatsApp, estado, notas y CSV.
 - **Presentar:** teclas `1`–`5` y flechas cambian de vista, `Esc` vuelve, `F` pantalla completa, `G` guía.
 - **Guía:** abrirla en el celular, con el mismo usuario. "Mostrar en pantalla" maneja el proyector.

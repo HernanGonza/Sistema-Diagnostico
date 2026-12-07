@@ -66,10 +66,37 @@ export function Eventos() {
         const { error } = await supabase.from("participantes").delete().eq("evento_id", e.id);
         const otra = await supabase.from("respuestas").delete().eq("evento_id", e.id);
         // También se reinicia lo marcado en la guía y el guion, para volver a ensayar.
-        const estado = await supabase.from("eventos").update({ estado_presentacion: {} }).eq("id", e.id);
+        const estado = await supabase
+          .from("eventos")
+          .update({ estado_presentacion: {}, finalizado_at: null, asistentes: null, nota_reporte: null })
+          .eq("id", e.id);
         await cargar();
         if (error || otra.error || estado.error) return "No se pudo borrar. Probá de nuevo.";
       },
+    });
+
+  const marcar = async (e: Fila, cambio: Partial<EventoAdmin>) => {
+    const { error } = await supabase.from("eventos").update(cambio).eq("id", e.id);
+    if (error) return "No se pudo guardar. Probá de nuevo.";
+    await cargar();
+  };
+
+  const finalizar = (e: Fila) =>
+    setPedido({
+      titulo: `Finalizar "${e.nombre}"`,
+      texto: <p>El evento deja de recibir respuestas y queda listo para descargar su reporte. Tiene {cuenta(e)}.</p>,
+      accion: "Finalizar evento",
+      reversible: true,
+      hacer: () => marcar(e, { abierto: false, finalizado_at: new Date().toISOString() }),
+    });
+
+  const reabrir = (e: Fila) =>
+    setPedido({
+      titulo: `Reabrir "${e.nombre}"`,
+      texto: <p>Vuelve a recibir respuestas.</p>,
+      accion: "Reabrir evento",
+      reversible: true,
+      hacer: () => marcar(e, { abierto: true, finalizado_at: null }),
     });
 
   // Al borrar el evento, la base borra en cascada sus contactos y respuestas.
@@ -128,13 +155,19 @@ export function Eventos() {
                 {e.respuestas[0]?.count ?? 0} respuestas · {e.participantes[0]?.count ?? 0} contactos
               </p>
             </div>
-            <button
-              className={`mono-label border px-3 py-2 ${e.abierto ? "border-accent bg-warm" : "border-dashed text-muted"}`}
-              onClick={() => cambiarAbierto(e)}
-              title="Cambiar estado"
-            >
-              {e.abierto ? "Abierto" : "Cerrado"}
-            </button>
+            {e.finalizado_at ? (
+              <>
+                <span className="mono-label bg-ink px-3 py-2 text-background">Finalizado</span>
+              </>
+            ) : (
+              <button
+                className={`mono-label border px-3 py-2 ${e.abierto ? "border-accent bg-warm" : "border-dashed text-muted"}`}
+                onClick={() => cambiarAbierto(e)}
+                title="Cambiar estado"
+              >
+                {e.abierto ? "Abierto" : "Cerrado"}
+              </button>
+            )}
             <Link className="btn-solid" to={`/admin/eventos/${e.id}/presentar`}>
               Presentar
             </Link>
@@ -150,9 +183,21 @@ export function Eventos() {
             <Link className="btn-dashed" to={`/admin/eventos/${e.id}/guion`}>
               Guion
             </Link>
+            <Link className={e.finalizado_at ? "btn-solid" : "btn-dashed"} to={`/admin/eventos/${e.id}/reporte`}>
+              Reporte
+            </Link>
             <button className="btn-dashed" onClick={() => setEditando(e)}>
               Editar
             </button>
+            {e.finalizado_at ? (
+              <button className="mono-label underline" onClick={() => reabrir(e)}>
+                Reabrir
+              </button>
+            ) : (
+              <button className="btn-dashed" onClick={() => finalizar(e)}>
+                Finalizar
+              </button>
+            )}
             {e.es_prueba && (
               <button className="mono-label underline" onClick={() => vaciar(e)}>
                 Vaciar
@@ -204,7 +249,7 @@ function Edicion({ evento, cerrar, listo }: { evento: Partial<EventoAdmin>; cerr
       fecha: texto("fecha"),
       lugar: texto("lugar"),
       localidad: texto("localidad"),
-      abierto: f.has("abierto"),
+      abierto: !evento.finalizado_at && f.has("abierto"),
       es_prueba: f.has("es_prueba"),
     };
     const { error } = nuevo
@@ -264,10 +309,14 @@ function Edicion({ evento, cerrar, listo }: { evento: Partial<EventoAdmin>; cerr
             <option key={l} value={l} />
           ))}
         </datalist>
-        <label className="flex items-center gap-3">
-          <input type="checkbox" name="abierto" defaultChecked={evento.abierto} className="size-5" />
-          Abierto (recibe respuestas)
-        </label>
+        {evento.finalizado_at ? (
+          <p className="text-sm text-muted">Evento finalizado: no recibe respuestas. Para volver a abrirlo, usá "Reabrir".</p>
+        ) : (
+          <label className="flex items-center gap-3">
+            <input type="checkbox" name="abierto" defaultChecked={evento.abierto} className="size-5" />
+            Abierto (recibe respuestas)
+          </label>
+        )}
         <label className="flex items-center gap-3">
           <input type="checkbox" name="es_prueba" defaultChecked={evento.es_prueba} className="size-5" />
           De prueba (no entra en los promedios)

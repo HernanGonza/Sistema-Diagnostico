@@ -1,0 +1,76 @@
+/* Reporte en PDF: páginas A4 con la estética de los documentos de Tacuara. */
+.reporte { background: #d9d9d7; min-height: 100dvh; }
+.reporte * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.hojas { display: flex; flex-direction: column; align-items: center; gap: 8mm; padding: 8mm 0; }
+.pagina {
+  position: relative; width: 210mm; height: 297mm; overflow: hidden; flex-shrink: 0;
+  background: #fff; color: #2c2c2a; font-size: 10.5pt; line-height: 1.45; text-align: left;
+}
+.cuerpo { padding: 8mm 18mm 0; display: flex; flex-direction: column; }
+.pagina:first-child .cuerpo { padding-top: 6mm; }
+/* El mismo ancho útil que una página, para medir cada parte antes de repartirla. */
+.medidor { position: absolute; left: -9999px; top: 0; width: 174mm; visibility: hidden; font-size: 10.5pt; line-height: 1.45; color: #2c2c2a; }
+.parte { display: flow-root; padding-bottom: 6mm; break-inside: avoid; }
+
+/* Encabezado de portada: se dibuja a 1600 × 620 px y se escala al ancho de la hoja.
+   Con zoom y no con transform: si no, al imprimir cuenta como 1600 px y Chrome achica toda la hoja. */
+.marco-h { width: 210mm; height: 81.375mm; overflow: hidden; }
+.h { position: relative; width: 1600px; height: 620px; background-color: #3d6e06; color: #fff; line-height: normal;
+  background-image: radial-gradient(rgba(250,238,218,.18) 1.6px, transparent 1.7px); background-size: 40px 40px;
+  zoom: 0.496063; font-family: "Inter Tight", sans-serif; }
+.h .word { position: absolute; left: 96px; top: 78px; font-weight: 800; font-size: 60px; letter-spacing: -2.5px; }
+.h .loc { position: absolute; right: 96px; top: 94px; font-family: "IBM Plex Mono", monospace; font-size: 24px; letter-spacing: 4px; color: #e8f0d8; }
+.h .kick { position: absolute; left: 100px; top: 190px; font-family: "IBM Plex Mono", monospace; font-size: 24px; letter-spacing: 4px;
+  color: #faeeda; background: #d85a30; padding: 6px 14px; text-transform: uppercase; }
+.h .t { position: absolute; left: 96px; top: 250px; font-weight: 900; font-size: 112px; line-height: .95;
+  letter-spacing: -4px; word-spacing: .28em; text-transform: uppercase; width: 950px; white-space: nowrap; }
+.h .t span { display: block; width: max-content; }
+.h .t span + span { color: #cfe3b0; }
+.h svg.art { position: absolute; right: 70px; top: 120px; }
+.h .strip { position: absolute; left: 0; bottom: 0; display: flex; }
+.h .strip svg { width: 80px; height: 80px; display: block; }
+
+/* Banda de las páginas siguientes. */
+.banda { height: 12mm; padding: 0 18mm; display: flex; align-items: center; justify-content: space-between; color: #fff;
+  background-color: #3d6e06; background-image: radial-gradient(rgba(250,238,218,.18) .5px, transparent .6px); background-size: 4mm 4mm; }
+.banda b { font-weight: 800; font-size: 14pt; letter-spacing: -.5px; }
+.banda span { font-family: "IBM Plex Mono", monospace; font-size: 8pt; letter-spacing: 1px; color: #e8f0d8; text-transform: uppercase; }
+
+/* Pie: 1600 × 140 px escalado al ancho de la hoja. */
+.marco-f { position: absolute; left: 0; bottom: 0; width: 210mm; height: 18.375mm; overflow: hidden; }
+.f { position: relative; width: 1600px; height: 140px; background: #2c2c2a; color: #faeeda; line-height: normal;
+  zoom: 0.496063; }
+.f .bar { position: absolute; left: 0; top: 0; height: 10px; width: 1600px;
+  background: linear-gradient(90deg, #27500a 0 25%, #639922 25% 50%, #d85a30 50% 75%, #faeeda 75%); }
+.f .word { position: absolute; left: 96px; top: 38px; font-weight: 800; font-size: 48px; letter-spacing: -2.5px; color: #fff; }
+.f .n { position: absolute; left: 420px; top: 60px; font-family: "IBM Plex Mono", monospace; font-size: 22px; color: #faeeda; }
+.f .r { position: absolute; right: 96px; top: 44px; font-family: "IBM Plex Mono", monospace; font-size: 24px; letter-spacing: 3px;
+  text-align: right; line-height: 1.6; color: #cfe3b0; }
+
+/* Componentes. */
+.r-mono { font-family: "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .18em; font-size: 8pt; }
+.r-titulo { border-bottom: 2px solid #639922; padding-bottom: 2mm; margin-bottom: 4mm; }
+.r-titulo p { color: #d85a30; }
+.r-titulo h2 { color: #27500a; font-weight: 800; font-size: 17pt; line-height: 1.15; letter-spacing: -.3px; }
+.r-sub { color: #27500a; font-weight: 800; margin: 3mm 0 1.5mm; }
+.r-cifras { display: grid; gap: 3mm; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+.r-cifra { background: #faeeda; padding: 3mm; }
+.r-cifra strong { display: block; color: #27500a; font-weight: 900; font-size: 22pt; line-height: 1.15; margin: 1mm 0; overflow-wrap: anywhere; }
+.r-cifra strong.largo { font-size: 15pt; line-height: 1.2; }
+.r-cifra small { display: block; font-size: 8.5pt; line-height: 1.3; }
+.r-tabla { width: 100%; border-collapse: collapse; font-size: 9pt; line-height: 1.35; }
+.r-tabla th { background: #27500a; color: #faeeda; font-weight: 600; text-align: left; padding: 1.5mm 2.5mm; }
+.r-tabla td { padding: 1.4mm 2.5mm; vertical-align: top; }
+.r-tabla tbody tr:nth-child(even) { background: #faeeda; }
+.r-tabla .texto { text-align: left; font-family: "Inter Tight", sans-serif; white-space: normal; }
+.r-tabla .num { text-align: right; font-family: "IBM Plex Mono", monospace; white-space: nowrap; }
+.r-lectura { margin-top: 4mm; border-left: 3px solid #639922; padding-left: 4mm; }
+
+@media screen { .hojas { zoom: var(--zoom, 1); } .pagina { box-shadow: 0 2px 12px rgba(0,0,0,.18); } }
+@media print {
+  .reporte { background: none; min-height: 0; }
+  .reporte .no-print, .medidor { display: none !important; }
+  .hojas { display: block; padding: 0; }
+  .pagina { break-after: page; }
+  .pagina:last-child { break-after: auto; }
+}

@@ -22,4 +22,7 @@ revisar("función de admin", !admin.ok, `HTTP ${admin.status}`);
 const stats = await rpc("estadisticas_evento", { p_evento_id: "00000000-0000-0000-0000-000000000000" });
 revisar("estadísticas sin ser admin", !stats.ok, `HTTP ${stats.status}`);
 
+const reporte = await rpc("reporte_evento", { p_evento_id: "00000000-0000-0000-0000-000000000000" });
+revisar("reporte sin ser admin", !reporte.ok, `HTTP ${reporte.status}`);
+
 process.exit(fallas ? 1 : 0);

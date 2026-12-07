@@ -18,12 +18,14 @@ export type Pedido = {
   texto: ReactNode;
   /** Texto del botón que confirma. */
   accion: string;
+  /** Se puede volver atrás: sin la advertencia ni el botón en rojo. */
+  reversible?: boolean;
   /** Devuelve un mensaje si falló; la ventana queda abierta y lo muestra. */
   hacer: () => Promise<string | void>;
 };
 
-/** Pide confirmación antes de algo que no se puede deshacer. "Cancelar" queda primero y es el foco inicial. */
-export function Confirmacion({ titulo, texto, accion, hacer, cerrar }: Pedido & { cerrar: () => void }) {
+/** Pide confirmación. "Cancelar" queda primero y es el foco inicial. */
+export function Confirmacion({ titulo, texto, accion, reversible, hacer, cerrar }: Pedido & { cerrar: () => void }) {
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState("");
 
@@ -38,7 +40,7 @@ export function Confirmacion({ titulo, texto, accion, hacer, cerrar }: Pedido & 
 
   return (
     <Dialogo cerrar={cerrar}>
-      <p className="mono-label text-tierra">No se puede deshacer</p>
+      <p className={`mono-label ${reversible ? "text-muted" : "text-tierra"}`}>{reversible ? "Confirmar" : "No se puede deshacer"}</p>
       <h2 className="display mt-2 text-2xl break-words">{titulo}</h2>
       <div className="mt-3 flex flex-col gap-2 leading-snug">{texto}</div>
       {error && (
@@ -50,8 +52,8 @@ export function Confirmacion({ titulo, texto, accion, hacer, cerrar }: Pedido & 
         <button className="btn-dashed" onClick={cerrar} disabled={ocupado}>
           Cancelar
         </button>
-        <button className="btn-solid !bg-error !text-white hover:!bg-ink" onClick={confirmar} disabled={ocupado}>
-          {ocupado ? "Borrando…" : accion}
+        <button className={`btn-solid ${reversible ? "" : "!bg-error !text-white hover:!bg-ink"}`} onClick={confirmar} disabled={ocupado}>
+          {ocupado ? "Un momento…" : accion}
         </button>
       </div>
     </Dialogo>

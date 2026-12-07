@@ -12,6 +12,9 @@ export type EventoAdmin = {
   localidad: string | null;
   abierto: boolean;
   es_prueba: boolean;
+  finalizado_at: string | null;
+  asistentes: number | null;
+  nota_reporte: string | null;
 };
 
 export type Opcion = { valor: string; nombre: string };
