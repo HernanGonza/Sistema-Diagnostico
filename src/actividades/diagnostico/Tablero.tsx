@@ -249,7 +249,7 @@ function Costo({ datos, contenidos }: PropsVista) {
 
 // ---------- piezas ----------
 
-function Tarjeta({ titulo, children }: { titulo: string; children: ReactNode }) {
+export function Tarjeta({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <section className="flex min-h-0 flex-col border border-dashed border-muted p-[0.8em]">
       <h3 className="mb-[0.5em] text-[1.2em] font-extrabold uppercase tracking-tight">{titulo}</h3>
@@ -258,7 +258,7 @@ function Tarjeta({ titulo, children }: { titulo: string; children: ReactNode }) 
   );
 }
 
-function Barra({ etiqueta, valor, ancho }: { etiqueta: string; valor: ReactNode; ancho: number }) {
+export function Barra({ etiqueta, valor, ancho }: { etiqueta: string; valor: ReactNode; ancho: number }) {
   return (
     <span className="block">
       <span className="flex justify-between gap-[0.5em]">

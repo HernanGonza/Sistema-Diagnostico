@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import QRCode from "qrcode";
 import { Link } from "react-router";
 
+import { paneles } from "./panel";
 import { enlaceEvento, leerContenidos, supabase, type EventoAdmin } from "./supabase";
 
 type Fila = EventoAdmin & { respuestas: { count: number }[]; participantes: { count: number }[] };
@@ -14,6 +15,18 @@ const aSlug = (t: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
     .slice(0, 40);
+
+/** Por localidad, en orden alfabético; los que no tienen, al final. */
+function agrupar(filas: Fila[]): [string, Fila[]][] {
+  const grupos = new Map<string, Fila[]>();
+  for (const f of filas) {
+    const clave = f.localidad?.trim() || "Sin localidad";
+    grupos.set(clave, [...(grupos.get(clave) ?? []), f]);
+  }
+  return [...grupos].sort(
+    ([a], [b]) => Number(a === "Sin localidad") - Number(b === "Sin localidad") || a.localeCompare(b, "es"),
+  );
+}
 
 export function Eventos() {
   const [filas, setFilas] = useState<Fila[]>();
@@ -58,15 +71,22 @@ export function Eventos() {
       </div>
       {error && <p className="mt-3 font-semibold text-error">{error}</p>}
       {!filas && <p className="mono-label mt-6">Cargando…</p>}
-      <ul className="mt-6 flex flex-col">
-        {filas?.map((e) => (
-          <li key={e.id} className="dashed-t flex flex-wrap items-center gap-4 py-4">
+      {agrupar(filas ?? []).map(([localidad, eventos]) => (
+      <section key={localidad} className="mt-8">
+        <h2 className="mono-label border-b border-ink pb-1">
+          {localidad} · {eventos.length === 1 ? "1 evento" : `${eventos.length} eventos`}
+        </h2>
+        <ul className="flex flex-col">
+        {eventos.map((e) => (
+          <li key={e.id} className="dashed-b flex flex-wrap items-center gap-4 py-4">
             <div className="min-w-56 flex-1">
-              <h2 className="text-xl font-extrabold">{e.nombre}</h2>
+              <span className={`mono-label inline-block px-2 py-0.5 ${paneles[e.actividad]?.color}`}>
+                {paneles[e.actividad]?.nombre}
+              </span>
+              <h3 className="mt-1 text-xl font-extrabold">{e.nombre}</h3>
               <p className="mono-label text-muted">
                 /{e.slug}
                 {e.fecha && ` · ${e.fecha.split("-").reverse().join("/")}`}
-                {e.localidad && ` · ${e.localidad}`}
                 {e.es_prueba && " · de prueba"}
               </p>
               <p className="text-sm">
@@ -102,7 +122,9 @@ export function Eventos() {
             )}
           </li>
         ))}
-      </ul>
+        </ul>
+      </section>
+      ))}
       {editando && (
         <Edicion
           evento={editando}
@@ -137,7 +159,7 @@ function Edicion({ evento, cerrar, listo }: { evento: Partial<EventoAdmin>; cerr
   const nuevo = !evento.id;
 
   useEffect(() => {
-    leerContenidos("diagnostico").then((c) => setLocalidades(c.localidades), () => {});
+    leerContenidos("diagnostico").then((c) => setLocalidades(c.localidades ?? []), () => {});
   }, []);
 
   const guardar = async (e: FormEvent<HTMLFormElement>) => {
@@ -147,6 +169,8 @@ function Edicion({ evento, cerrar, listo }: { evento: Partial<EventoAdmin>; cerr
     const datos = {
       nombre: texto("nombre"),
       slug,
+      // El tipo se elige al crear y no cambia: las respuestas quedarían sin sentido.
+      ...(nuevo ? { actividad: texto("actividad") } : {}),
       fecha: texto("fecha"),
       lugar: texto("lugar"),
       localidad: texto("localidad"),
@@ -177,6 +201,19 @@ function Edicion({ evento, cerrar, listo }: { evento: Partial<EventoAdmin>; cerr
     <Dialogo cerrar={cerrar}>
       <form onSubmit={guardar} className="flex flex-col gap-4">
         <h2 className="display text-2xl">{nuevo ? "Nuevo evento" : "Editar evento"}</h2>
+        <label className="field-label">
+          Tipo de evento
+          <select name="actividad" className="field-input" defaultValue={evento.actividad ?? ""} disabled={!nuevo} required>
+            <option value="" disabled>
+              Elegí uno
+            </option>
+            {Object.entries(paneles).map(([valor, p]) => (
+              <option key={valor} value={valor}>
+                {p.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
         {campo("nombre", "Nombre", {
           required: true,
           maxLength: 80,

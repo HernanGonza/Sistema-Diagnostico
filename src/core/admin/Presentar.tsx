@@ -1,21 +1,18 @@
 import QRCode from "qrcode";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 
-import { DIMENSIONES, nombreDe, ordenar, type Estadisticas } from "../../actividades/diagnostico/estadisticas";
-import { VISTAS } from "../../actividades/diagnostico/Tablero";
-import { Temario } from "../../actividades/diagnostico/Temario";
 import { Aviso, Cargando, Logo } from "../marca/Pagina";
+import { paneles } from "./panel";
 import { useEstadisticas, usePresentacion } from "./presentacion";
 import { enlaceEvento } from "./supabase";
-
-// Con una segunda actividad, VISTAS y Temario se eligen según evento.actividad.
-const PESTANAS = [{ id: "recepcion", nombre: "Recepción" }, ...VISTAS];
 
 export function Presentar() {
   const { id = "" } = useParams();
   const { evento, contenidos, estado, cambiar } = usePresentacion(id);
-  const { datos, reconectando } = useEstadisticas<Estadisticas>(id, estado.filtros);
+  const { datos, reconectando } = useEstadisticas<any>(id, estado.filtros);
+  const panel = paneles[evento?.actividad ?? ""];
+  const pestanas = [{ id: "recepcion", nombre: "Recepción" }, ...(panel?.vistas ?? [])];
   const [oscuro, setOscuro] = useState(false);
   const [guia, setGuia] = useState(false);
 
@@ -26,9 +23,9 @@ export function Presentar() {
     const tecla = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.target instanceof Element && e.target.closest("input, select, textarea")) return;
-      const actual = PESTANAS.findIndex((p) => p.id === estado.vista);
-      const irA = (i: number) => PESTANAS[i] && cambiar({ vista: PESTANAS[i].id });
-      if (/^[1-5]$/.test(e.key)) irA(Number(e.key) - 1);
+      const actual = pestanas.findIndex((p) => p.id === estado.vista);
+      const irA = (i: number) => pestanas[i] && cambiar({ vista: pestanas[i].id });
+      if (/^[1-9]$/.test(e.key)) irA(Number(e.key) - 1);
       else if (e.key === "ArrowRight") irA(actual + 1);
       else if (e.key === "ArrowLeft") irA(actual - 1);
       else if (e.key === "Escape") {
@@ -39,29 +36,29 @@ export function Presentar() {
     };
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
-  }, [estado, cambiar]);
+  }, [estado, cambiar, panel]);
 
   if (evento === null) return <Aviso titulo="No existe" texto="Ese evento no está en la base." />;
-  if (!evento || !contenidos) return <Cargando />;
+  if (!evento || !contenidos || !panel) return <Cargando />;
 
-  const vista = VISTAS.find((v) => v.id === estado.vista);
+  const vista = panel.vistas.find((v) => v.id === estado.vista);
   const hayFiltros = Object.values(estado.filtros).some(Boolean);
 
   return (
     <div
       className={`proyeccion flex flex-col bg-background text-ink ${oscuro ? "oscuro" : ""}`}
     >
-      <header className="dashed-b flex items-center gap-[1.2em] px-[1.2em] py-[0.5em] chico:flex-wrap chico:px-3">
-        <Link to="/admin" aria-label="Volver al panel">
+      <header className="dashed-b flex items-center gap-[1em] px-[1.2em] py-[0.5em] chico:flex-wrap chico:px-3">
+        <Link to="/admin" aria-label="Volver al panel" className="shrink-0">
           <Logo />
         </Link>
         <nav className="flex gap-[0.4em] chico:order-last chico:w-full chico:flex-wrap">
-          {PESTANAS.map((p, i) => (
+          {pestanas.map((p, i) => (
             <button
               key={p.id}
               aria-current={estado.vista === p.id || undefined}
               onClick={() => cambiar({ vista: p.id })}
-              className={`border px-[0.8em] py-[0.3em] text-[1.15em] font-extrabold whitespace-nowrap chico:min-h-11 ${
+              className={`border px-[0.8em] py-[0.3em] font-extrabold whitespace-nowrap chico:min-h-11 ${pestanas.length > 5 ? "px-[0.6em]!" : "text-[1.15em]"} ${
                 estado.vista === p.id ? "border-accent bg-accent text-[#14170f]" : "border-dashed border-muted"
               }`}
             >
@@ -70,17 +67,17 @@ export function Presentar() {
             </button>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-[1em]">
+        <div className="ml-auto flex shrink-0 items-center gap-[0.8em] whitespace-nowrap">
           {reconectando && (
             <span className="mono-label text-tierra" role="status">
-              ● reconectando
+              <span title="Reconectando">●</span> <span className={pestanas.length > 5 ? "sr-only" : ""}>reconectando</span>
             </span>
           )}
           <button className="mono-label underline" onClick={() => setOscuro(!oscuro)}>
             {oscuro ? "Claro" : "Oscuro"}
           </button>
           <button className="mono-label underline chico:hidden" onClick={pantallaCompleta}>
-            Pantalla completa (F)
+            {pestanas.length > 5 ? "Completa (F)" : "Pantalla completa (F)"}
           </button>
           <button className="mono-label underline" onClick={() => setGuia(!guia)}>
             Guía (G)
@@ -90,7 +87,7 @@ export function Presentar() {
 
       {vista && datos && (
         <div className="dashed-b flex items-center gap-[0.8em] px-[1.2em] py-[0.4em] chico:flex-wrap chico:px-3">
-          {DIMENSIONES.map(([dim, nombre]) => (
+          {panel.filtros.map(({ id: dim, nombre, opciones }) => (
             <select
               key={dim}
               aria-label={nombre}
@@ -104,9 +101,9 @@ export function Presentar() {
               }`}
             >
               <option value="">{nombre}: todos</option>
-              {ordenar(contenidos, dim, datos.opciones[dim]?.map((o) => o.valor) ?? []).map((valor) => (
+              {opciones(contenidos, (datos.opciones[dim] ?? []).map((o: { valor: string }) => o.valor)).map(([valor, texto]) => (
                 <option key={valor} value={valor}>
-                  {nombreDe(contenidos, dim, valor)}
+                  {texto}
                 </option>
               ))}
             </select>
@@ -125,7 +122,13 @@ export function Presentar() {
       <div className="flex min-h-0 flex-1 chico:flex-col">
         <main className="min-w-0 flex-1 p-[1.2em] chico:flex-none chico:p-3">
           {estado.vista === "recepcion" || !vista ? (
-            <Recepcion slug={evento.slug} nombre={evento.nombre} total={datos?.total_sala ?? 0} />
+            <Recepcion
+              slug={evento.slug}
+              nombre={evento.nombre}
+              total={datos?.total_sala ?? 0}
+              contador={panel.contador}
+              detalle={panel.Recepcion && datos && <panel.Recepcion datos={datos} contenidos={contenidos} />}
+            />
           ) : !datos ? (
             <p className="mono-label">Cargando…</p>
           ) : !datos.suficiente ? (
@@ -138,7 +141,7 @@ export function Presentar() {
         </main>
         {guia && datos && (
           <aside className="w-[26rem] shrink-0 overflow-y-auto border-l border-ink chico:w-full chico:border-t chico:border-l-0">
-            <Temario datos={datos} contenidos={contenidos} estado={estado} cambiar={cambiar} />
+            <panel.Temario datos={datos} contenidos={contenidos} estado={estado} cambiar={cambiar} />
           </aside>
         )}
       </div>
@@ -146,7 +149,19 @@ export function Presentar() {
   );
 }
 
-function Recepcion({ slug, nombre, total }: { slug: string; nombre: string; total: number }) {
+function Recepcion({
+  slug,
+  nombre,
+  total,
+  contador,
+  detalle,
+}: {
+  slug: string;
+  nombre: string;
+  total: number;
+  contador: [string, string];
+  detalle?: ReactNode;
+}) {
   const url = enlaceEvento(slug);
   const [qr, setQr] = useState("");
   useEffect(() => {
@@ -160,9 +175,10 @@ function Recepcion({ slug, nombre, total }: { slug: string; nombre: string; tota
         <h1 className="display text-[3.6em]">Escaneá y respondé</h1>
         <p className="text-[1.5em] font-bold break-all">{url.replace(/^https?:\/\//, "")}</p>
         <p aria-live="polite">
-          <span className="display block text-[8em] text-impact tabular-nums">{total}</span>
-          <span className="text-[1.6em]">{total === 1 ? "negocio ya respondió" : "negocios ya respondieron"}</span>
+          <span className={`display block text-impact tabular-nums ${detalle ? "text-[5em]" : "text-[8em]"}`}>{total}</span>
+          <span className="text-[1.6em]">{contador[total === 1 ? 0 : 1]}</span>
         </p>
+        {detalle}
       </div>
     </div>
   );

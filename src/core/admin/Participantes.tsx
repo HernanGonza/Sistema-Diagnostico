@@ -14,8 +14,12 @@ const ESTADOS: [string, string][] = [
   ["descartado", "Descartado"],
 ];
 
-const MENSAJE =
-  "Hola {nombre}, soy de Tacuara. Vimos juntos el diagnóstico digital de {negocio}. ¿Te quedó alguna duda sobre el resultado?";
+const MENSAJES: Record<string, string> = {
+  diagnostico:
+    "Hola {nombre}, soy de Tacuara. Vimos juntos el diagnóstico digital de {negocio}. ¿Te quedó alguna duda sobre el resultado?",
+  satisfaccion:
+    "Hola {nombre}, soy de Tacuara. Compartimos la capacitación sobre conocer al cliente. ¿Cómo lo estás viendo en {negocio}?",
+};
 
 type Fila = {
   id: string;
@@ -30,14 +34,17 @@ type Fila = {
   estado_seguimiento: string;
   notas: string;
   created_at: string;
-  eventos: { nombre: string };
+  eventos: { nombre: string; actividad: string };
   respuestas: { resultado: { indice: number; nivel: number; frente_debil: string; costo_total: number }; token: string }[];
 };
 
-/** Prioridad de seguimiento: mayor costo primero; a igual costo, menor índice. Sin terminar, al final. */
+/** Resultado del diagnóstico, si esa fila tiene uno. */
+const diagnostico = (f: Fila) => (f.eventos.actividad === "diagnostico" ? f.respuestas[0]?.resultado : undefined);
+
+/** Prioridad de seguimiento: mayor costo primero; a igual costo, menor índice. El resto, al final. */
 function porPrioridad(a: Fila, b: Fila) {
-  const x = a.respuestas[0]?.resultado;
-  const y = b.respuestas[0]?.resultado;
+  const x = diagnostico(a);
+  const y = diagnostico(b);
   if (!x || !y) return Number(!x) - Number(!y) || b.created_at.localeCompare(a.created_at);
   return y.costo_total - x.costo_total || x.indice - y.indice;
 }
@@ -46,7 +53,11 @@ export function Participantes() {
   const [filas, setFilas] = useState<Fila[]>();
   const [contenidos, setContenidos] = useState<Record<string, any>>({});
   const [filtros, setFiltros] = useState({ evento: "", rubro: "", localidad: "", nivel: "" });
-  const [mensaje, setMensaje] = useState(() => leer<string>("tacuara:mensaje") ?? MENSAJE);
+  const [mensajes, setMensajes] = useState<Record<string, string>>(() => ({
+    ...MENSAJES,
+    ...(leer<string>("tacuara:mensaje") ? { diagnostico: leer<string>("tacuara:mensaje")! } : {}),
+    ...leer<Record<string, string>>("tacuara:mensajes"),
+  }));
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -55,7 +66,7 @@ export function Participantes() {
       for (let desde = 0; ; desde += 1000) {
         const { data, error } = await supabase
           .from("participantes")
-          .select("*, eventos(nombre), respuestas(resultado, token)")
+          .select("*, eventos(nombre, actividad), respuestas(resultado, token)")
           .order("created_at")
           .range(desde, desde + 999);
         if (error) return setError("No se pudieron cargar los participantes.");
@@ -74,12 +85,12 @@ export function Participantes() {
   const visibles = useMemo(
     () =>
       (filas ?? []).filter((f) => {
-        const r = f.respuestas[0]?.resultado;
+        const r = diagnostico(f);
         return (
           (!filtros.evento || f.evento_id === filtros.evento) &&
           (!filtros.rubro || f.rubro === filtros.rubro) &&
           (!filtros.localidad || f.localidad === filtros.localidad) &&
-          (!filtros.nivel || String(r?.nivel ?? "sin") === filtros.nivel)
+          (!filtros.nivel || (filtros.nivel === "sin" ? !f.respuestas[0] : String(r?.nivel) === filtros.nivel))
         );
       }),
     [filas, filtros],
@@ -92,15 +103,20 @@ export function Participantes() {
     setFilas((fs) => fs?.map((f) => (f.id === id ? { ...f, ...cambio } : f)));
   };
 
+  // Mismo WhatsApp en otro evento: ya vino antes.
+  const otros = (f: Fila) => [
+    ...new Set((filas ?? []).filter((x) => x.whatsapp === f.whatsapp && x.evento_id !== f.evento_id).map((x) => x.eventos.nombre)),
+  ];
+
   const enlaceWhatsapp = (f: Fila) => {
-    const r = f.respuestas[0]?.resultado;
+    const r = diagnostico(f);
     const valores: Record<string, string> = {
       nombre: f.nombre.split(" ")[0]!,
       negocio: f.negocio,
       frente: frente(r?.frente_debil).toLowerCase(),
       costo: r ? pesos.format(r.costo_total) : "",
     };
-    const texto = mensaje.replace(/\{(\w+)\}/g, (todo, k) => valores[k] ?? todo);
+    const texto = (mensajes[f.eventos.actividad] ?? "").replace(/\{(\w+)\}/g, (todo, k) => valores[k] ?? todo);
     return `https://wa.me/${f.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(texto)}`;
   };
 
@@ -108,13 +124,15 @@ export function Participantes() {
     descargar(
       "participantes-tacuara.csv",
       aCsv([
-        ["Fecha", "Evento", "Nombre", "Negocio", "Rubro", "Personas", "Localidad", "WhatsApp", "Email", "Índice", "Nivel",
+        ["Fecha", "Evento", "También en", "Nombre", "Negocio", "Rubro", "Personas", "Localidad", "WhatsApp", "Email", "Índice", "Nivel",
           "Frente más flojo", "Costo mensual", "Estado", "Notas", "Informe"],
         ...visibles.map((f) => {
           const x = f.respuestas[0];
+          const d = diagnostico(f);
           return [
             new Date(f.created_at).toLocaleDateString("es-AR"),
             f.eventos.nombre,
+            otros(f).join(", "),
             f.nombre,
             f.negocio,
             rubro(f.rubro),
@@ -122,13 +140,13 @@ export function Participantes() {
             f.localidad,
             f.whatsapp.replace(/\D/g, ""),
             f.email,
-            x?.resultado.indice ?? "",
-            x ? nivel(x.resultado.nivel) : "Sin terminar",
-            frente(x?.resultado.frente_debil),
-            x?.resultado.costo_total ?? "",
+            d?.indice ?? "",
+            !x ? "Sin terminar" : d ? nivel(d.nivel) : "Respondió",
+            frente(d?.frente_debil),
+            d?.costo_total ?? "",
             ESTADOS.find(([v]) => v === f.estado_seguimiento)?.[1] ?? "",
             f.notas,
-            x ? `${location.origin}/r/${x.token}` : "",
+            d ? `${location.origin}/r/${x!.token}` : "",
           ];
         }),
       ]),
@@ -165,9 +183,9 @@ export function Participantes() {
         {opciones(
           "rubro",
           "Todos los rubros",
-          ordenar(contenidos, "rubro", [...new Set((filas ?? []).map((f) => f.rubro))]).map((v) => [v, rubro(v)]),
+          ordenar(contenidos, "rubro", [...new Set((filas ?? []).map((f) => f.rubro).filter(Boolean))]).map((v) => [v, rubro(v)]),
         )}
-        {opciones("localidad", "Todas las localidades", unicos((f) => [f.localidad, f.localidad]))}
+        {opciones("localidad", "Todas las localidades", unicos((f) => [f.localidad ?? "", f.localidad ?? ""]).filter(([v]) => v))}
         {opciones("nivel", "Todos los niveles", [
           ...[1, 2, 3, 4, 5].map((n): [string, string] => [String(n), String(nivel(n))]),
           ["sin", "Sin terminar"],
@@ -175,15 +193,26 @@ export function Participantes() {
       </div>
       <details className="mt-4">
         <summary className="mono-label cursor-pointer">Mensaje de WhatsApp</summary>
-        <textarea
-          className="mt-2 w-full max-w-3xl border border-dashed p-3"
-          rows={3}
-          value={mensaje}
-          onChange={(e) => {
-            setMensaje(e.target.value);
-            guardar("tacuara:mensaje", e.target.value);
-          }}
-        />
+        {(
+          [
+            ["diagnostico", "Después del diagnóstico digital"],
+            ["satisfaccion", "Después de satisfacción de clientes"],
+          ] as const
+        ).map(([actividad, etiqueta]) => (
+          <label key={actividad} className="mt-2 block max-w-3xl text-sm font-semibold">
+            {etiqueta}
+            <textarea
+              className="mt-1 w-full border border-dashed p-3 font-normal"
+              rows={3}
+              value={mensajes[actividad]}
+              onChange={(e) => {
+                const nuevos = { ...mensajes, [actividad]: e.target.value };
+                setMensajes(nuevos);
+                guardar("tacuara:mensajes", nuevos);
+              }}
+            />
+          </label>
+        ))}
         <p className="text-sm text-muted">Se reemplazan {"{nombre}, {negocio}, {frente} y {costo}"}.</p>
       </details>
       {error && <p className="mt-3 font-semibold text-error">{error}</p>}
@@ -205,15 +234,18 @@ export function Participantes() {
             <tbody>
               {visibles.map((f) => {
                 const x = f.respuestas[0];
+                const d = diagnostico(f);
+                const antes = otros(f);
                 return (
                   <tr key={f.id} className="dashed-b align-top">
                     <td className="p-2 font-bold">
                       {f.nombre}
                       <span className="block font-normal text-muted">{f.eventos.nombre}</span>
+                      {antes.length > 0 && <span className="block font-normal text-impact">También en: {antes.join(", ")}</span>}
                     </td>
                     <td className="p-2">
-                      {x ? (
-                        <a className="underline" href={`/r/${x.token}`} target="_blank" rel="noreferrer">
+                      {d ? (
+                        <a className="underline" href={`/r/${x!.token}`} target="_blank" rel="noreferrer">
                           {f.negocio}
                         </a>
                       ) : (
@@ -221,17 +253,22 @@ export function Participantes() {
                       )}
                       <span className="block text-muted">{f.localidad}</span>
                     </td>
-                    <td className="p-2">{rubro(f.rubro)}</td>
+                    <td className="p-2">{f.rubro && rubro(f.rubro)}</td>
                     <td className="p-2">
                       <a className="btn-dashed !min-h-9 !px-3" href={enlaceWhatsapp(f)} target="_blank" rel="noreferrer">
                         WhatsApp
                       </a>
                       <span className="block text-muted">{f.whatsapp}</span>
+                      {f.email && (
+                        <a className="block underline" href={`mailto:${f.email}`}>
+                          {f.email}
+                        </a>
+                      )}
                     </td>
-                    <td className="p-2 text-lg font-extrabold tabular-nums">{x?.resultado.indice ?? "—"}</td>
-                    <td className="p-2">{x ? nivel(x.resultado.nivel) : <span className="text-tierra">Sin terminar</span>}</td>
-                    <td className="p-2">{frente(x?.resultado.frente_debil)}</td>
-                    <td className="p-2 tabular-nums">{x ? pesos.format(x.resultado.costo_total) : ""}</td>
+                    <td className="p-2 text-lg font-extrabold tabular-nums">{d?.indice ?? "—"}</td>
+                    <td className="p-2">{!x ? <span className="text-tierra">Sin terminar</span> : d ? nivel(d.nivel) : "Respondió"}</td>
+                    <td className="p-2">{frente(d?.frente_debil)}</td>
+                    <td className="p-2 tabular-nums">{d ? pesos.format(d.costo_total) : ""}</td>
                     <td className="p-2">
                       <select
                         aria-label="Estado de seguimiento"

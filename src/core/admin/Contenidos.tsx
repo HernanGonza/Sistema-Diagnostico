@@ -3,31 +3,54 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { FRENTES, nombreDe, ordenar, type Frente, type Pregunta } from "../../actividades/diagnostico/estadisticas";
+import { paneles } from "./panel";
 import { leerContenidos, supabase, type Opcion } from "./supabase";
 
-const ACTIVIDAD = "diagnostico";
-const SECCIONES = ["Preguntas", "Niveles", "Resultados", "Casos", "Guía del curso", "Generales"] as const;
+const SECCIONES: Record<string, string[]> = {
+  diagnostico: ["Preguntas", "Niveles", "Resultados", "Casos", "Guía del curso", "Generales"],
+  satisfaccion: ["El bar", "Roles", "Preguntas", "Acciones"],
+};
 
 type Contenidos = Record<string, any>;
 type Guardar = (clave: string, valor: unknown) => Promise<boolean>;
 
 export function Contenidos() {
+  const [actividad, setActividad] = useState("diagnostico");
+  return (
+    <>
+      <h1 className="display text-4xl">Contenidos</h1>
+      <p className="mt-2 text-muted">Los cambios se ven enseguida: también en los informes ya generados.</p>
+      <div className="mt-4 max-w-md">
+        <Selector
+          etiqueta="Tipo de evento"
+          valor={actividad}
+          cambiar={setActividad}
+          opciones={Object.keys(SECCIONES).map((a) => [a, paneles[a]!.nombre])}
+        />
+      </div>
+      <Editor key={actividad} actividad={actividad} />
+    </>
+  );
+}
+
+function Editor({ actividad }: { actividad: string }) {
   const [contenidos, setContenidos] = useState<Contenidos>();
-  const [seccion, setSeccion] = useState<(typeof SECCIONES)[number]>("Preguntas");
+  const secciones = SECCIONES[actividad]!;
+  const [seccion, setSeccion] = useState(secciones[0]!);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    leerContenidos(ACTIVIDAD).then(setContenidos, () => setError("No se pudieron cargar los textos."));
-  }, []);
+    leerContenidos(actividad).then(setContenidos, () => setError("No se pudieron cargar los textos."));
+  }, [actividad]);
 
   /** valor undefined: borra la clave. */
   const guardar = useCallback<Guardar>(async (clave, valor) => {
     const { error } =
       valor === undefined
-        ? await supabase.from("contenidos").delete().eq("actividad", ACTIVIDAD).eq("clave", clave)
+        ? await supabase.from("contenidos").delete().eq("actividad", actividad).eq("clave", clave)
         : await supabase
             .from("contenidos")
-            .upsert({ actividad: ACTIVIDAD, clave, valor, updated_at: new Date().toISOString() });
+            .upsert({ actividad, clave, valor, updated_at: new Date().toISOString() });
     if (error) return false;
     setContenidos((c) => {
       const nuevo = { ...c };
@@ -36,14 +59,12 @@ export function Contenidos() {
       return nuevo;
     });
     return true;
-  }, []);
+  }, [actividad]);
 
   return (
     <>
-      <h1 className="display text-4xl">Contenidos</h1>
-      <p className="mt-2 text-muted">Los cambios se ven enseguida: también en los informes ya generados.</p>
       <nav className="mt-4 flex flex-wrap gap-2">
-        {SECCIONES.map((s) => (
+        {secciones.map((s) => (
           <button
             key={s}
             onClick={() => setSeccion(s)}
@@ -55,7 +76,13 @@ export function Contenidos() {
       </nav>
       {error && <p className="mt-3 font-semibold text-error">{error}</p>}
       {!contenidos && !error && <p className="mono-label mt-6">Cargando…</p>}
-      {contenidos && (
+      {contenidos && actividad === "satisfaccion" && (
+        <div className="mt-6 flex max-w-3xl flex-col gap-8">
+          {/* key: cada sección arranca con su propio borrador */}
+          <Satisfaccion key={seccion} seccion={seccion} c={contenidos} guardar={guardar} />
+        </div>
+      )}
+      {contenidos && actividad === "diagnostico" && (
         <div className="mt-6 flex max-w-3xl flex-col gap-8">
           {seccion === "Preguntas" && <Preguntas c={contenidos} guardar={guardar} />}
           {seccion === "Niveles" && (
@@ -211,6 +238,81 @@ function Temas({ c, guardar }: { c: Contenidos; guardar: Guardar }) {
           </>
         )}
       </Bloque>
+    </>
+  );
+}
+
+type Textos = { bienvenida: string; consentimiento: string; recomendar: string; comentario: string; cierre: string };
+
+/** Textos de la encuesta de satisfacción. Los identificadores y la cantidad de roles y aspectos quedan fijos. */
+function Satisfaccion({ seccion, c, guardar }: { seccion: string; c: Contenidos; guardar: Guardar }) {
+  const aspectos = c.aspectos as { id: string; nombre: string; texto: string }[];
+  const roles = c.roles as { id: string; nombre: string; historia: string }[];
+  if (seccion === "El bar") {
+    const campos: [keyof Textos, string][] = [
+      ["bienvenida", "Bienvenida"],
+      ["recomendar", "Pregunta de recomendación (0 a 10)"],
+      ["comentario", "Pregunta del comentario"],
+      ["cierre", "Frase de cierre"],
+      ["consentimiento", "Consentimiento"],
+    ];
+    return (
+      <>
+        <Bloque titulo="Nombre del negocio ficticio" valor={c.negocio as { nombre: string }} guardar={(v) => guardar("negocio", v)}>
+          {(v, poner) => <Texto etiqueta="Nombre" valor={v.nombre} cambiar={(x) => poner({ nombre: x })} />}
+        </Bloque>
+        <Bloque titulo="Textos del formulario" valor={c.textos as Textos} guardar={(v) => guardar("textos", v)}>
+          {(v, poner) => campos.map(([k, etiqueta]) => <Texto key={k} etiqueta={etiqueta} largo valor={v[k]} cambiar={(x) => poner({ ...v, [k]: x })} />)}
+        </Bloque>
+      </>
+    );
+  }
+  if (seccion === "Roles")
+    return (
+      <Bloque titulo="Lo que lee cada grupo antes de responder" valor={roles} guardar={(v) => guardar("roles", v)}>
+        {(v, poner) =>
+          v.map((r, i) => (
+            <fieldset key={r.id} className="flex flex-col gap-2">
+              <Texto etiqueta={`Rol ${i + 1}`} valor={r.nombre} cambiar={(x) => poner(con(v, i, { ...r, nombre: x }))} />
+              <Texto etiqueta="Historia" largo filas={5} valor={r.historia} cambiar={(x) => poner(con(v, i, { ...r, historia: x }))} />
+            </fieldset>
+          ))
+        }
+      </Bloque>
+    );
+  if (seccion === "Preguntas")
+    return (
+      <Bloque titulo="Aspectos que se puntúan del 1 al 5" valor={aspectos} guardar={(v) => guardar("aspectos", v)}>
+        {(v, poner) =>
+          v.map((a, i) => (
+            <fieldset key={a.id} className="flex flex-col gap-2">
+              <Texto etiqueta={`Aspecto ${i + 1}: nombre en pantalla`} valor={a.nombre} cambiar={(x) => poner(con(v, i, { ...a, nombre: x }))} />
+              <Texto etiqueta="Pregunta" largo valor={a.texto} cambiar={(x) => poner(con(v, i, { ...a, texto: x }))} />
+            </fieldset>
+          ))
+        }
+      </Bloque>
+    );
+  return (
+    <>
+      {aspectos.map((a) => (
+        <Bloque
+          key={a.id}
+          titulo={a.nombre}
+          valor={c[`accion.${a.id}`] as { idea: string; pregunta: string; acciones: string[] }}
+          guardar={(v) => guardar(`accion.${a.id}`, v)}
+        >
+          {(v, poner) => (
+            <>
+              <Texto etiqueta="Idea clave" largo valor={v.idea} cambiar={(x) => poner({ ...v, idea: x })} />
+              {v.acciones.map((t, i) => (
+                <Texto key={i} etiqueta={`Acción ${i + 1}`} largo valor={t} cambiar={(x) => poner({ ...v, acciones: con(v.acciones, i, x) })} />
+              ))}
+              <Texto etiqueta="Pregunta para la sala" largo valor={v.pregunta} cambiar={(x) => poner({ ...v, pregunta: x })} />
+            </>
+          )}
+        </Bloque>
+      ))}
     </>
   );
 }

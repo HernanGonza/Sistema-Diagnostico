@@ -28,7 +28,47 @@ const elegir = (pesos) => {
 // Probabilidad de "Sí" por pregunta: deja frentes flojos y fuertes distinguibles.
 const si = [0.3, 0.25, 0.45, 0.8, 0.6, 0.3, 0.4, 0.1, 0.45, 0.25, 0.2, 0.35];
 
+// Satisfacción: nota base de cada aspecto según el rol que toca, parecido a las historias.
+const perfiles = {
+  satisfecho: { atencion: 5, espera: 4, calidad: 5, precio: 4, ambiente: 4, pago: 3, recomienda: 9, comentarios: ["Muy rica la picada", "Volvería con amigos", "La cuenta tardó un poco"] },
+  neutral: { atencion: 3, espera: 2, calidad: 3, precio: 2, ambiente: 3, pago: 4, recomienda: 6, comentarios: ["Correcto, sin más", "Un poco caro para lo que es", "Tardaron bastante"] },
+  insatisfecho: { atencion: 2, espera: 1, calidad: 2, precio: 3, ambiente: 2, pago: 1, recomienda: 2, comentarios: ["40 minutos esperando", "No aceptan billetera virtual", "No se podía hablar por la música"] },
+};
+const entre = (v, min, max) => Math.min(max, Math.max(min, v));
+
+async function clienteDelBar(i) {
+  const envio = crypto.randomUUID();
+  const participante = {
+    nombre: `Simulado ${i}`,
+    negocio: `Negocio de prueba ${i}`,
+    whatsapp: `3755${String(azar(1000000)).padStart(6, "0")}`,
+    email: `simulado${i}@example.com`,
+    consentimiento: true,
+  };
+  const rol = await rpc("ingresar_sala", { p_slug: slug, p_envio_id: envio, p_participante: participante });
+  const perfil = perfiles[rol];
+  const nota = (base) => entre(base + azar(3) - 1, 1, 5);
+  await rpc("enviar_respuesta", {
+    p_slug: slug,
+    p_envio_id: envio,
+    p_datos: {
+      participante,
+      notas: Object.fromEntries(["atencion", "espera", "calidad", "precio", "ambiente", "pago"].map((a) => [a, nota(perfil[a])])),
+      recomienda: entre(perfil.recomienda + azar(3) - 1, 0, 10),
+      comentario: Math.random() < 0.4 ? perfil.comentarios[azar(3)] : null,
+    },
+  });
+}
+
 for (let i = 1; i <= cantidad; i++) {
+  if (evento.actividad === "satisfaccion") {
+    await clienteDelBar(i).then(
+      () => console.log(`${i}/${cantidad}`),
+      (e) => console.error(`${i}/${cantidad} falló: ${e.message}`),
+    );
+    await new Promise((r) => setTimeout(r, rapido ? 100 : 1000 + azar(2000)));
+    continue;
+  }
   const nivel = Math.random() * 0.6 - 0.3;
   const respuestas = Object.fromEntries(
     si.map((p, j) => {

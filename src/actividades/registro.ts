@@ -8,10 +8,14 @@ type Actividad = {
   Informe: LazyExoticComponent<ComponentType<{ datos: any }>>;
 };
 
-/** Para sumar una actividad (ej. satisfacción de clientes): una carpeta nueva y una línea acá. */
+/** Para sumar una actividad : una carpeta nueva y una línea acá (y en core/admin/panel.ts). */
 export const actividades: Record<string, Actividad> = {
   diagnostico: {
     Formulario: lazy(() => import("./diagnostico/Formulario")),
     Informe: lazy(() => import("./diagnostico/Informe")),
+  },
+  satisfaccion: {
+    Formulario: lazy(() => import("./satisfaccion/Formulario")),
+    Informe: lazy(() => import("./satisfaccion/Informe")),
   },
 };

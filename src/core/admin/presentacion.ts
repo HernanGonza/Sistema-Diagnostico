@@ -2,10 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { leerContenidos, supabase, type EventoAdmin } from "./supabase";
 
-export type Filtros = { rubro?: string; empleados?: string; localidad?: string };
-export type Estado = { vista: string; frente?: string; pregunta?: string; filtros: Filtros; vistos: string[] };
+export type Filtros = { rubro?: string; empleados?: string; localidad?: string; rol?: string };
+export type Estado = { vista: string; frente?: string; pregunta?: string; filtros: Filtros; vistos: string[]; ocultos: string[] };
 
-const INICIAL: Estado = { vista: "recepcion", filtros: {}, vistos: [] };
+const INICIAL: Estado = { vista: "recepcion", filtros: {}, vistos: [], ocultos: [] };
 const completar = (e: unknown): Estado => ({ ...INICIAL, ...(e as Partial<Estado> | null) });
 
 /**

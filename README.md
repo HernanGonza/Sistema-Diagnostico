@@ -18,6 +18,7 @@ Para probar desde el celular en la misma red wifi: `npm run dev -- --host`.
 |---|---|
 | `npm run build` | Chequeo de tipos y build a `dist/` |
 | `npm run simular -- prueba 50` | 50 participantes que llegan de a poco (solo eventos de prueba) |
+| `npm run simular -- prueba-clientes 30` | Lo mismo para la encuesta de satisfacción |
 | `npm run test:seguridad` | Verifica que con la clave pública no se lee ninguna tabla |
 
 ## Panel y curso
@@ -34,6 +35,15 @@ se habilitan agregando su `user_id` a la tabla `admins`.
 - **Estadísticas:** promedios por rubro y localidad de todos los eventos reales, con CSV.
 
 En el proyector, ningún segmento con menos de 3 respuestas muestra datos.
+
+## Tipos de evento
+
+Se elige al crear el evento y no se puede cambiar.
+
+- **Diagnóstico digital:** cada negocio responde sobre sí mismo y recibe su informe.
+- **Satisfacción de clientes:** la sala responde como clientes de un bar ficticio. Con el mismo QR, el servidor
+  reparte los roles (satisfecho, neutral, insatisfecho) a medida que entran. Para participar se pide nombre,
+  negocio, WhatsApp y email. Los comentarios se proyectan sin nombre y se pueden ocultar.
 
 ## Variables de entorno
 

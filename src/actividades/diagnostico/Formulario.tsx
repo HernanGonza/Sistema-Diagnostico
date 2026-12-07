@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 
 import { guardar, leer, uuid } from "../../core/almacen";
 import { ErrorApi, rpc } from "../../core/api";
 import { Bauhaus, palettes } from "../../core/marca/bauhaus";
+import { Barra, Campo, MensajeError } from "../../core/marca/campos";
 import { Aviso, Cargando, Pagina } from "../../core/marca/Pagina";
 import type { Evento } from "../registro";
 
@@ -425,40 +426,10 @@ export default function Formulario({ evento }: { evento: Evento }) {
   );
 }
 
-/** Botonera fija abajo. */
-function Barra({ children }: { children: ReactNode }) {
-  return (
-    <div className="dashed-t sticky bottom-0 flex flex-col gap-3 bg-background px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-      {children}
-    </div>
-  );
-}
-
 function Progreso({ valor, total }: { valor: number; total: number }) {
   return (
     <div className="h-2 bg-warm" role="progressbar" aria-valuenow={valor} aria-valuemin={0} aria-valuemax={total} aria-label="Avance del test">
       <div className="h-full bg-accent transition-[width] duration-300" style={{ width: `${(valor / total) * 100}%` }} />
-    </div>
-  );
-}
-
-function MensajeError({ texto }: { texto?: string }) {
-  if (!texto) return null;
-  return (
-    <p className="mt-1 text-sm font-semibold text-error" role="alert">
-      {texto}
-    </p>
-  );
-}
-
-function Campo({ etiqueta, id, error, children }: { etiqueta: string; id: string; error?: string; children: ReactNode }) {
-  return (
-    <div className="scroll-mb-28">
-      <label htmlFor={id} className="field-label">
-        {etiqueta}
-      </label>
-      {children}
-      <MensajeError texto={error} />
     </div>
   );
 }
