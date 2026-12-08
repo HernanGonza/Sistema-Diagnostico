@@ -2,6 +2,8 @@
 import { Link, useParams } from "react-router";
 
 import { Aviso, Cargando } from "../marca/Pagina";
+import { CHARLAS } from "./charlas";
+import { Pasador } from "./Diapositiva";
 import { paneles } from "./panel";
 import { useEstadisticas, usePresentacion } from "./presentacion";
 
@@ -44,6 +46,9 @@ export function Guia() {
           </button>
         )}
       </header>
+      <section className="dashed-b p-3" aria-label="Presentación">
+        <Pasador pasos={CHARLAS[evento.actividad] ?? []} estado={estado} cambiar={cambiar} notas />
+      </section>
       <panel.Temario datos={datos} contenidos={contenidos} estado={estado} cambiar={cambiar} />
     </div>
   );

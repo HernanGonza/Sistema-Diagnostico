@@ -3,6 +3,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 
 import { Aviso, Cargando, Logo } from "../marca/Pagina";
+import { CHARLAS, irAPaso } from "./charlas";
+import { Diapositiva, Pasador } from "./Diapositiva";
 import { paneles } from "./panel";
 import { useEstadisticas, usePresentacion } from "./presentacion";
 import { enlaceEvento } from "./supabase";
@@ -12,7 +14,9 @@ export function Presentar() {
   const { evento, contenidos, estado, cambiar } = usePresentacion(id);
   const { datos, reconectando } = useEstadisticas<any>(id, estado.filtros);
   const panel = paneles[evento?.actividad ?? ""];
-  const pestanas = [{ id: "recepcion", nombre: "Recepción" }, ...(panel?.vistas ?? [])];
+  const pasos = CHARLAS[evento?.actividad ?? ""] ?? [];
+  const numero = Math.min(estado.paso ?? 0, Math.max(0, pasos.length - 1));
+  const pestanas = [{ id: "diapo", nombre: "Charla" }, { id: "recepcion", nombre: "QR" }, ...(panel?.vistas ?? [])];
   const [oscuro, setOscuro] = useState(false);
   const [guia, setGuia] = useState(false);
 
@@ -23,12 +27,19 @@ export function Presentar() {
     const tecla = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.target instanceof Element && e.target.closest("input, select, textarea")) return;
-      const actual = pestanas.findIndex((p) => p.id === estado.vista);
-      const irA = (i: number) => pestanas[i] && cambiar({ vista: pestanas[i].id });
-      if (/^[1-9]$/.test(e.key)) irA(Number(e.key) - 1);
-      else if (e.key === "ArrowRight") irA(actual + 1);
-      else if (e.key === "ArrowLeft") irA(actual - 1);
-      else if (e.key === "Escape") {
+      // Espacio y Enter sobre un botón ya lo accionan: no avanzar además.
+      if ((e.key === " " || e.key === "Enter") && e.target instanceof Element && e.target.closest("button, a")) return;
+      // Flechas, espacio y las teclas de los controles de presentación pasan de paso.
+      if (/^[1-9]$/.test(e.key)) {
+        const destino = pestanas[Number(e.key) - 1];
+        if (destino) cambiar({ vista: destino.id });
+      } else if (["ArrowRight", "PageDown", " "].includes(e.key)) {
+        e.preventDefault();
+        irAPaso(pasos, numero + 1, cambiar);
+      } else if (["ArrowLeft", "PageUp"].includes(e.key)) {
+        e.preventDefault();
+        irAPaso(pasos, numero - 1, cambiar);
+      } else if (e.key === "Escape") {
         if (estado.pregunta) cambiar({ pregunta: undefined });
         else if (estado.frente) cambiar({ frente: undefined });
       } else if (e.key.toLowerCase() === "f") pantallaCompleta();
@@ -123,7 +134,9 @@ export function Presentar() {
         <main className="flex min-w-0 flex-1 flex-col gap-[0.8em] p-[1.2em] chico:flex-none chico:p-3">
           {vista?.Demo && <vista.Demo localidad={evento.localidad} />}
           <div className="min-h-0 flex-1 chico:flex-none">
-          {estado.vista === "recepcion" || !vista ? (
+          {estado.vista === "diapo" && pasos[numero] && pasos[numero].tipo !== "vista" ? (
+            <Diapositiva key={numero} paso={pasos[numero]} />
+          ) : estado.vista === "recepcion" || !vista ? (
             <Recepcion
               slug={evento.slug}
               nombre={evento.nombre}
@@ -140,6 +153,9 @@ export function Presentar() {
           ) : (
             <vista.Vista datos={datos} contenidos={contenidos} estado={estado} cambiar={cambiar} />
           )}
+          </div>
+          <div className="dashed-t pt-[0.5em] print:hidden">
+            <Pasador pasos={pasos} estado={estado} cambiar={cambiar} />
           </div>
         </main>
         {guia && datos && (

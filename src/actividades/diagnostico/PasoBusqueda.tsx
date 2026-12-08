@@ -71,6 +71,14 @@ export function PasoBusqueda({
               onChange={(e) => setTermino(e.target.value)}
             />
           </label>
+          <div className="mt-4 border-2 border-ink bg-bambu p-4 leading-snug">
+            <p className="text-lg font-bold">Antes de tocar: después tenés que volver acá</p>
+            <p className="mt-2">Mirá el resultado en Google y, para volver:</p>
+            <ul className="mt-1 list-disc pl-5">
+              <li>Tocá la flecha de volver (‹) o el botón atrás del celular.</li>
+              <li>Si no vuelve, abrí las pestañas (el ícono de los cuadrados) y elegí la anterior.</li>
+            </ul>
+          </div>
           {termino.trim() ? (
             <a
               className="btn-solid mt-3 w-full"
@@ -85,7 +93,7 @@ export function PasoBusqueda({
               Buscar en Google
             </button>
           )}
-          <p className="mt-2 text-sm text-muted">Mirá el resultado y volvé a esta pantalla para contarlo.</p>
+          <p className="mt-2 text-sm text-muted">Cuando vuelvas, contá abajo lo que viste.</p>
         </div>
 
         <fieldset className="flex flex-col gap-2">

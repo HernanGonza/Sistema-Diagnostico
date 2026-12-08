@@ -4,6 +4,8 @@ import { Link, useParams } from "react-router";
 
 import { BotonRonda2 } from "../../actividades/decidir/Tablero";
 import { Aviso, Cargando } from "../marca/Pagina";
+import { CHARLAS, irAPaso, tituloDe } from "./charlas";
+import { Pasador } from "./Diapositiva";
 import { paneles } from "./panel";
 import { useEstadisticas, usePresentacion } from "./presentacion";
 
@@ -40,6 +42,7 @@ export function Guion() {
   const panel = paneles[evento?.actividad ?? ""];
   if (!evento || !contenidos || !panel) return <Cargando />;
   const bloques: Bloque[] = contenidos.guion ?? [];
+  const pasos = CHARLAS[evento.actividad] ?? [];
 
   const valores = datos?.suficiente ? panel.datosGuion(datos, contenidos) : {};
   valores.respuestas = String(datos?.total_sala ?? 0);
@@ -101,6 +104,9 @@ export function Guion() {
             </button>
           </span>
         </div>
+        <div className="mt-2 print:hidden">
+          <Pasador pasos={pasos} estado={estado} cambiar={cambiar} />
+        </div>
       </header>
 
       <p className="px-3 pt-3 text-sm text-muted">
@@ -111,6 +117,10 @@ export function Guion() {
         {bloques.map((b, i) => {
           const abierto = todo || b === actual;
           const desde = bloques.slice(0, i).reduce((s, x) => s + x.minutos, 0);
+          // "vista" puede nombrar un paso de la presentación o una vista del proyector.
+          const n = pasos.findIndex((p) => p.id === b.vista);
+          const paso = pasos[n];
+          const puesto = paso ? estado.paso === n && estado.vista === (paso.tipo === "vista" ? paso.vista : "diapo") : estado.vista === b.vista;
           return (
             <li
               key={b.id}
@@ -153,10 +163,12 @@ export function Guion() {
                 {b.vista && (
                   <button
                     className="btn-solid flex-1 !text-sm"
-                    onClick={() => cambiar({ vista: b.vista, frente: undefined, pregunta: undefined, filtros: {} })}
+                    onClick={() =>
+                      paso ? irAPaso(pasos, n, cambiar) : cambiar({ vista: b.vista, frente: undefined, pregunta: undefined, filtros: {} })
+                    }
                   >
-                    {estado.vista === b.vista ? "En pantalla: " : "Poner en pantalla: "}
-                    {b.vista === "recepcion" ? "QR" : panel.vistas.find((v) => v.id === b.vista)?.nombre}
+                    {puesto ? "En pantalla: " : "Poner en pantalla: "}
+                    {b.vista === "recepcion" ? "QR" : paso ? tituloDe(paso) : panel.vistas.find((v) => v.id === b.vista)?.nombre}
                   </button>
                 )}
                 <button className="btn-dashed !text-sm" onClick={() => marcar(b)}>

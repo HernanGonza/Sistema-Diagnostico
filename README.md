@@ -24,8 +24,9 @@ habilitan agregando su `user_id` a la tabla `admins`.
 
 - **Eventos:** crear, editar, abrir o cerrar, QR, finalizar y reabrir. "Vaciar" aparece en eventos de prueba;
   "Borrar" elimina cualquier evento con sus contactos y respuestas, con confirmación.
-- **Presentar:** tablero en vivo para el proyector. Teclas numéricas y flechas cambian de vista, `Esc` vuelve, `F`
-  pantalla completa, `G` guía. En "Te encuentran" se puede abrir Google Maps para
+- **Presentar:** la presentación del curso, con la actividad en vivo intercalada. Flechas, espacio o un control de
+  presentación pasan de paso; las teclas numéricas saltan a una vista, `Esc` vuelve, `F` pantalla completa, `G` guía.
+  El contenido está en `src/core/admin/charlas.ts`. En "Te encuentran" se puede abrir Google Maps para
   mostrar cómo aparecen los comercios.
 - **Guía** y **Guion:** para el celular de los capacitadores. La guía ordena los temas según lo que le salió a la sala;
   el guion dice qué decir y hacer en cada bloque.
