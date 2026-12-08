@@ -191,7 +191,7 @@ function Preguntas({ c, guardar }: { c: Contenidos; guardar: Guardar }) {
           v.map((p, i) => (
             <Texto
               key={p.id}
-              etiqueta={`${i + 1}. ${c.frentes[p.frente]}`}
+              etiqueta={`${i + 1}. ${c.frentes[p.frente]}${p.id === "p1" ? " (no se pregunta: se calcula con la búsqueda en Google)" : ""}`}
               largo
               valor={p.texto}
               cambiar={(x) => poner(con(v, i, { ...p, texto: x }))}
@@ -207,7 +207,7 @@ function Preguntas({ c, guardar }: { c: Contenidos; guardar: Guardar }) {
         {(v, poner) =>
           v.map((p, i) => (
             <fieldset key={p.id} className="flex flex-col gap-2">
-              <Texto etiqueta={`Pregunta ${i + 1}${p.id === "p1" ? " (no se muestra: se calcula con la búsqueda en Google)" : ""}`} largo valor={p.texto} cambiar={(x) => poner(con(v, i, { ...p, texto: x }))} />
+              <Texto etiqueta={`Pregunta ${i + 1}`} largo valor={p.texto} cambiar={(x) => poner(con(v, i, { ...p, texto: x }))} />
               <Texto etiqueta="Ayuda y ejemplo" largo valor={p.ayuda} cambiar={(x) => poner(con(v, i, { ...p, ayuda: x }))} />
             </fieldset>
           ))
@@ -482,6 +482,15 @@ type MarcaReporte = {
   lecturas: Record<string, string>;
 } & Record<string, any>;
 
+/** Un título o una frase sin texto no se guarda: así vuelve el inicial. */
+function sinVacios(marca: MarcaReporte): MarcaReporte {
+  const nueva = { ...marca };
+  for (const grupo of ["etiquetas", "titulos", "frases"])
+    if (nueva[grupo])
+      nueva[grupo] = Object.fromEntries(Object.entries(nueva[grupo] as Record<string, string>).filter(([, t]) => t.trim()));
+  return nueva;
+}
+
 /** Textos del reporte en PDF. */
 function EditorReporte({ actividad, c, guardar }: { actividad: string; c: Contenidos; guardar: Guardar }) {
   const marca = c.reporte as MarcaReporte;
@@ -491,7 +500,7 @@ function EditorReporte({ actividad, c, guardar }: { actividad: string; c: Conten
     return rubro ?? marca.nombres?.[clave] ?? clave;
   };
   return (
-    <Bloque titulo="Reporte para el municipio" valor={marca} guardar={(v) => guardar("reporte", v)}>
+    <Bloque titulo="Reporte para el municipio" valor={marca} guardar={(v) => guardar("reporte", v)} preparar={sinVacios}>
       {(v, poner) => (
         <>
           <Texto etiqueta="Etiqueta del encabezado" valor={v.etiqueta} cambiar={(x) => poner({ ...v, etiqueta: x })} />
@@ -525,6 +534,7 @@ function EditorReporte({ actividad, c, guardar }: { actividad: string; c: Conten
           </fieldset>
           <fieldset className="flex flex-col gap-3">
             <legend className="mt-4 font-bold">Frases del reporte</legend>
+            <p className="text-sm text-muted">Un campo vacío vuelve al texto inicial.</p>
             {Object.entries(FRASES_REPORTE)
               .filter(([id]) => !SOLO[id] || SOLO[id].includes(actividad))
               .map(([id, [rotuloFrase, inicial]]) => (
@@ -634,12 +644,15 @@ function Bloque<T>({
   valor,
   guardar,
   opcional = false,
+  preparar,
   children,
 }: {
   titulo: string;
   valor: T;
   guardar: (v: T) => Promise<boolean>;
   opcional?: boolean;
+  /** Ajusta el borrador antes de revisarlo y guardarlo. */
+  preparar?: (v: T) => T;
   children: (v: T, poner: (v: T) => void) => ReactNode;
 }) {
   const [borrador, setBorrador] = useState(valor);
@@ -647,7 +660,7 @@ function Bloque<T>({
   const cambiado = JSON.stringify(borrador) !== JSON.stringify(valor);
 
   const enviar = async () => {
-    const limpio = limpiar(borrador);
+    const limpio = limpiar(preparar ? preparar(borrador) : borrador);
     if (limpio.vacio && !opcional) return setAviso("Hay un campo vacío.");
     setAviso("Guardando…");
     const ok = await guardar(limpio.valor);

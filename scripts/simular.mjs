@@ -35,12 +35,16 @@ const perfiles = {
   insatisfecho: { atencion: 2, espera: 1, calidad: 2, precio: 3, ambiente: 2, pago: 1, recomienda: 2, comentarios: ["40 minutos esperando", "No aceptan billetera virtual", "No se podía hablar por la música"] },
 };
 const entre = (v, min, max) => Math.min(max, Math.max(min, v));
+const unRubro = () =>
+  elegir([["comercio", 5], ["gastronomia", 4], ["oficios", 3], ["agro", 2], ["salud", 2], ["turismo", 1], ["otro", 1]]);
+const unNivel = () => elegir([["si", 2], ["medio", 3], ["no", 5]]);
 
 async function clienteDelBar(i) {
   const envio = crypto.randomUUID();
   const participante = {
     nombre: `Simulado ${i}`,
     negocio: `Negocio de prueba ${i}`,
+    rubro: unRubro(),
     whatsapp: `3755${String(azar(1000000)).padStart(6, "0")}`,
     email: `simulado${i}@example.com`,
     consentimiento: true,
@@ -56,6 +60,7 @@ async function clienteDelBar(i) {
       notas: Object.fromEntries(["atencion", "espera", "calidad", "precio", "ambiente", "pago"].map((a) => [a, nota(perfil[a])])),
       recomienda: entre(perfil.recomienda + azar(3) - 1, 0, 10),
       comentario: Math.random() < 0.4 ? perfil.comentarios[azar(3)] : null,
+      propio: { preguntan: unNivel(), resenas: unNivel(), cambios: unNivel() },
     },
   });
 }
@@ -82,6 +87,7 @@ async function duenoDelBar(i) {
       participante: {
         nombre: `Simulado ${i}`,
         negocio: `Negocio de prueba ${i}`,
+        rubro: unRubro(),
         whatsapp: `3755${String(azar(1000000)).padStart(6, "0")}`,
         email: `simulado${i}@example.com`,
         consentimiento: true,
@@ -89,8 +95,7 @@ async function duenoDelBar(i) {
       r1: elegirCinco(intuicion),
     },
   });
-  const nivel = () => elegir([["si", 2], ["medio", 3], ["no", 5]]);
-  const propio = { ganancia: nivel(), costo: nivel(), parada: nivel() };
+  const propio = { ganancia: unNivel(), costo: unNivel(), parada: unNivel() };
   await rpc("completar_ronda2", { p_token: token, p_ronda: { ...elegirCinco(conDatos), propio } }).catch((e) => {
     if (!e.message.includes("habilitada")) throw e;
   });
@@ -135,7 +140,7 @@ for (let i = 1; i <= cantidad; i++) {
         participante: {
           nombre: `Simulado ${i}`,
           negocio: `Negocio de prueba ${i}`,
-          rubro: elegir([["comercio", 5], ["gastronomia", 4], ["oficios", 3], ["agro", 2], ["salud", 2], ["turismo", 1], ["otro", 1]]),
+          rubro: unRubro(),
           empleados: elegir([["1", 4], ["2-5", 5], ["6-20", 2], ["20+", 0.5]]),
           localidad: elegir([["Aristóbulo del Valle", 8], ["Campo Grande", 2], ["Dos de Mayo", 1]]),
           whatsapp: `3755${String(azar(1000000)).padStart(6, "0")}`,
