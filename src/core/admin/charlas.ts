@@ -27,7 +27,7 @@ const gracias: Paso = {
   nota: [
     "Pedir que escaneen antes de irse: es una sola pregunta sobre la jornada.",
     "No ofrecer servicios ni precios desde el frente.",
-    "Cerrar el evento recién cuando el contador deje de subir.",
+    "Dejar el evento abierto hasta que se vaya el último; finalizarlo al terminar el día.",
   ],
 };
 

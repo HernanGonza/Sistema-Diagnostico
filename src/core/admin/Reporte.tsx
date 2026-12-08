@@ -26,6 +26,7 @@ export function Reporte() {
   const [nota, setNota] = useState("");
   const [aviso, setAviso] = useState("");
   const [conPlan, setConPlan] = useState(true);
+  const [conValoracion, setConValoracion] = useState(true);
   const [zoom, setZoom] = useState(escala);
 
   const cargar = useCallback(async () => {
@@ -83,7 +84,7 @@ export function Reporte() {
   filasSala.push(["Completaron la actividad", participacion.completaron]);
   if (presentes) filasSala.push(["Tasa de participación", `${Math.min(100, porcentaje(participacion.registrados, presentes))}%`]);
   filasSala.push(["Tasa de finalización", `${porcentaje(participacion.completaron, participacion.registrados)}%`]);
-  if (valoracion) filasSala.push(["Valoración de la jornada", `${valoracion} sobre 5 (${jornada.respuestas} respuestas)`]);
+  if (valoracion && conValoracion) filasSala.push(["Valoración de la jornada", `${valoracion} sobre 5 (${jornada.respuestas} respuestas)`]);
   if (participacion.volvieron) filasSala.push(["Ya habían venido a otra jornada", participacion.volvieron]);
 
   const sala = {
@@ -123,7 +124,7 @@ export function Reporte() {
             {evento.es_prueba && <span style={{ marginLeft: "3mm", color: "#D85A30", whiteSpace: "nowrap" }}>Evento de prueba</span>}
           </p>
           <Cifras datos={cifrasPortada(contexto)} />
-          {valoracion && (
+          {valoracion && conValoracion && (
             <p className="r-lectura" style={{ fontWeight: 600 }}>
               {frase(marca, "valoracion", { valoracion, cuantos: jornada.respuestas })}
             </p>
@@ -201,6 +202,12 @@ export function Reporte() {
           <input type="checkbox" className="size-5" checked={conPlan} onChange={(e) => setConPlan(e.target.checked)} />
           Incluir el plan por rubro y el plan de trabajo
         </label>
+        {valoracion && (
+          <label className="flex items-center gap-2">
+            <input type="checkbox" className="size-5" checked={conValoracion} onChange={(e) => setConValoracion(e.target.checked)} />
+            Incluir la valoración de la jornada ({valoracion} sobre 5, {jornada.respuestas} respuestas)
+          </label>
+        )}
         <p className="text-sm text-muted" role="status">
           {aviso}
         </p>
