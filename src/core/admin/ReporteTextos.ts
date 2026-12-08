@@ -1,5 +1,8 @@
 // Títulos y frases del reporte. Estos son los iniciales; lo que se escriba en Contenidos → Reporte los reemplaza.
 
+/** Grupos más chicos no se muestran en el reporte. La base usa el mismo mínimo; el proyector, 3. */
+export const MINIMO = 5;
+
 /** Por sección: [etiqueta chica, título]. */
 export const SECCIONES_REPORTE: Record<string, [string, string]> = {
   resumen: ["Resumen", "Lo que el municipio tiene que saber"],
@@ -30,10 +33,10 @@ export const FRASES_REPORTE: Record<string, [string, string]> = {
   pendiente_dato: ["Resumen: dato de cada falta ({faltan}, {total})", "{faltan} de {total} negocios no lo hacen o lo hacen a medias."],
   costo_titulo: ["Resumen del diagnóstico: título del costo ({costo})", "{costo} por mes que hoy se van en tareas manuales y consultas sin responder"],
   costo_texto: ["Resumen del diagnóstico: texto del costo ({costo_anual})", "Es una estimación hecha con lo que cargó cada participante: unos {costo_anual} al año."],
-  sin_datos: ["Resumen sin datos suficientes", "Todavía no hay 3 respuestas sobre los negocios propios, así que no se muestran."],
-  sin_respuestas: ["Portada de un evento sin datos suficientes", "Todavía no hay 3 respuestas completas. Para proteger la identidad de quienes participan, los resultados no se muestran."],
+  sin_datos: ["Resumen sin datos suficientes", "Todavía no hay 5 respuestas sobre los negocios propios, así que no se muestran."],
+  sin_respuestas: ["Portada de un evento sin datos suficientes", "Todavía no hay 5 respuestas completas. Para proteger la identidad de quienes participan, los resultados no se muestran."],
   escenarios: ["Diagnóstico: subtítulo de los escenarios", "Si se recuperara una parte de ese costo, por año"],
-  estimacion: ["Diagnóstico: aclaración del costo", "Son estimaciones y escenarios hechos con lo que cada participante cargó."],
+  estimacion: ["Diagnóstico: aclaración del costo", "Son estimaciones y escenarios hechos con lo que cada participante cargó. Los valores muy alejados del resto se recortan para no distorsionar el total."],
   alcance: ["Plan de trabajo: alcance de cada acción ({faltan})", "Alcanza a {faltan} negocios de los que participaron."],
   plazo1: ["Plan de trabajo: primer plazo", "0 a 3 meses"],
   plazo2: ["Plan de trabajo: segundo plazo", "3 a 6 meses"],
@@ -42,6 +45,7 @@ export const FRASES_REPORTE: Record<string, [string, string]> = {
   nivel_medio: ["Índice del negocio propio: nivel medio", "A medias"],
   nivel_alto: ["Índice del negocio propio: nivel más alto", "Encaminados"],
   otros_rubros: ["Nombre del grupo de rubros chicos", "Otros rubros"],
+  proxima: ["Cierre del reporte ({proxima}: mes y año, 12 meses después del evento)", "Próxima medición sugerida: {proxima}."],
 };
 
 export const completar = (texto: string, valores: Record<string, string | number>) =>

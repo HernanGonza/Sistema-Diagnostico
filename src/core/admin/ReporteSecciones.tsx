@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { FRENTES, masFaltan, nombreDe, porcentaje, type Dimension, type Pregunta } from "../../actividades/diagnostico/estadisticas";
 import { Apiladas, Barras, Cifras, Columnas, Dispersion, Lectura, Par, Tabla, Torta, type Barra, type DatoCifra } from "./ReportePiezas";
-import { frase } from "./ReporteTextos";
+import { frase, MINIMO } from "./ReporteTextos";
 import { pesos } from "./supabase";
 
 type Conteo = { si: number; medio: number; no: number };
@@ -202,7 +202,7 @@ function perfil(x: Contexto): Apartado {
   const total = participacion.registrados;
   const rubros = (extra.rubros ?? []).slice(0, 5).map((r) => ({ etiqueta: nombreDe(d, "rubro", r.rubro), valor: r.n }));
   const resto = total - rubros.reduce((a, r) => a + r.valor, 0);
-  const porRubro = resto >= 3 ? [...rubros, { etiqueta: "Resto", valor: resto }] : rubros;
+  const porRubro = resto >= MINIMO ? [...rubros, { etiqueta: "Resto", valor: resto }] : rubros;
 
   const porciones = (dim: Dimension) => {
     const lista = (stats.segmentos[dim] as any[])
@@ -211,7 +211,7 @@ function perfil(x: Contexto): Apartado {
       .slice(0, 5)
       .map((s) => ({ etiqueta: nombreDe(d, dim, s.valor), valor: s.n as number }));
     const sobran = stats.total - lista.reduce((a, p) => a + p.valor, 0);
-    return sobran >= 3 ? [...lista, { etiqueta: "Resto", valor: sobran }] : lista;
+    return sobran >= MINIMO ? [...lista, { etiqueta: "Resto", valor: sobran }] : lista;
   };
 
   const cifras: DatoCifra[] =
@@ -314,7 +314,7 @@ function planPorRubro(x: Contexto): Apartado[] {
                 {g.n} negocios · índice {g.indice ?? indiceDe(g.temas)}
                 {g.costo !== undefined && ` · $ ${millones.format(g.costo)} por mes`}
                 {g.horas !== undefined && ` · ${numero(g.horas)} h manuales por semana`}
-                {(g.buscaron ?? 0) >= 3 && ` · ${porcentaje(g.no_aparecen!, g.buscaron!)}% no aparece al buscar`}
+                {(g.buscaron ?? 0) >= MINIMO && ` · ${porcentaje(g.no_aparecen!, g.buscaron!)}% no aparece al buscar`}
               </span>
             </p>
             <Tabla
@@ -485,7 +485,7 @@ function diagnostico(x: Contexto): Apartado[] {
               ]}
             />
           </Par>
-          {b.con_ficha >= 3 && (
+          {b.con_ficha >= MINIMO && (
             <>
               <p className="r-sub">Qué falta en la información que muestra Google</p>
               <Barras maximo={100} filas={conPeor(masFaltan(b, c.busqueda).map((f) => ({ etiqueta: f.nombre, valor: porcentaje(f.n, b.con_ficha), texto: `${porcentaje(f.n, b.con_ficha)}%` })), false)} />

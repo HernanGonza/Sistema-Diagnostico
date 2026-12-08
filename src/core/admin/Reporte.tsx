@@ -1,5 +1,5 @@
 // Reporte de un evento en páginas A4, para entregar a quien organizó el curso. Se guarda como PDF desde la impresión.
-// Es de la sala, no de personas: la base entrega todo agregado y oculta los grupos de menos de 3.
+// Es de la sala, no de personas: la base entrega todo agregado y oculta los grupos de menos de 5.
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 
@@ -98,6 +98,18 @@ export function Reporte() {
     : [];
   let cuerpo = stats.suficiente ? apartados(contexto) : [];
   if (cuerpo.length) cuerpo = [cuerpo[0]!, sala, ...cuerpo.slice(1), ...observaciones, ...anexo(contexto)];
+
+  // Al final de todo, cuándo conviene volver a medir: 12 meses después del evento (o de hoy, si no tiene fecha).
+  const medicion = evento.fecha ? new Date(`${evento.fecha}T12:00:00`) : new Date();
+  medicion.setDate(1);
+  medicion.setFullYear(medicion.getFullYear() + 1);
+  const proxima = medicion.toLocaleDateString("es-AR", { month: "long", year: "numeric" });
+  const ultima = cuerpo[cuerpo.length - 1];
+  if (ultima)
+    cuerpo[cuerpo.length - 1] = {
+      ...ultima,
+      partes: [...ultima.partes, <p className="r-lectura" style={{ fontWeight: 600 }}>{frase(marca, "proxima", { proxima })}</p>],
+    };
 
   const secciones: Seccion[] = [
     {

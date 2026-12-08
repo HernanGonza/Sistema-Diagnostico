@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ordenar } from "../../actividades/diagnostico/estadisticas";
 import { guardar, leer } from "../almacen";
 import { aCsv, descargar } from "./csv";
+import { Confirmacion, type Pedido } from "./Dialogo";
 import { leerContenidos, pesos, supabase, type Opcion } from "./supabase";
 
 const ESTADOS: [string, string][] = [
@@ -18,10 +19,20 @@ const MENSAJES: Record<string, string> = {
   diagnostico:
     "Hola {nombre}, soy de Tacuara. Vimos juntos el diagnóstico digital de {negocio}. ¿Te quedó alguna duda sobre el resultado?",
   satisfaccion:
-    "Hola {nombre}, soy de Tacuara. Compartimos la capacitación sobre conocer al cliente. ¿Cómo lo estás viendo en {negocio}?",
+    "Hola {nombre}, soy de Tacuara. Compartimos la capacitación sobre conocer al cliente. En {negocio}, ¿ya pudiste empezar a {no_sabe}?",
   decidir:
     "Hola {nombre}, soy de Tacuara. Compartimos la capacitación sobre decidir con datos. En {negocio}, ¿ya pudiste ver {no_sabe}?",
 };
+
+/** El mensaje inicial anterior de satisfacción: si quedó guardado sin cambios, se reemplaza por el nuevo. */
+const MENSAJE_ANTERIOR =
+  "Hola {nombre}, soy de Tacuara. Compartimos la capacitación sobre conocer al cliente. ¿Cómo lo estás viendo en {negocio}?";
+
+function mensajesGuardados() {
+  const guardados = { ...leer<Record<string, string>>("tacuara:mensajes") };
+  if (guardados.satisfaccion === MENSAJE_ANTERIOR) delete guardados.satisfaccion;
+  return guardados;
+}
 
 type Fila = {
   id: string;
@@ -43,8 +54,8 @@ type Fila = {
       nivel: number;
       frente_debil: string;
       costo_total: number;
-      /** Solo en "decidir": respuestas sobre el negocio propio y puntos de 0 a 6. */
-      propio?: { puntos: number } & Record<string, unknown>;
+      /** "decidir" y "satisfaccion": respuestas sobre el negocio propio. */
+      propio?: Record<string, unknown>;
     };
     busqueda: { rubro: string; nombre: string; faltan: string[] } | null;
     token: string;
@@ -63,17 +74,38 @@ function enElMapa(f: Fila) {
   return b.faltan.length ? "En Google: incompleto" : "En Google: al día";
 }
 
-const propio = (f: Fila) => (f.eventos.actividad === "decidir" ? f.respuestas[0]?.resultado.propio : undefined);
+type Propio = { puntos: number; respuestas: Record<string, unknown> };
 
-/** Cuánto conoce sus números, según lo que respondió en "decidir". */
+/** Respuestas sobre el negocio propio y puntaje de 0 a 6: sí vale 2 y más o menos, 1. */
+function propio(f: Fila): Propio | undefined {
+  const r = f.eventos.actividad === "diagnostico" ? undefined : f.respuestas[0]?.resultado.propio;
+  if (!r) return undefined;
+  const puntos = Object.entries(r)
+    .filter(([k]) => k !== "puntos")
+    .reduce((s, [, v]) => s + (v === "si" ? 2 : v === "medio" ? 1 : 0), 0);
+  return { puntos, respuestas: r };
+}
+
+/** Por actividad: nombre del nivel con 0 a 2, 3 y 4, y 5 y 6 puntos. */
+const NIVELES_PROPIO: Record<string, [string, string, string]> = {
+  decidir: ["Decide sin números", "Números a medias", "Sigue sus números"],
+  satisfaccion: ["Escucha poco", "Escucha a medias", "Escucha y actúa"],
+};
+
 function nivelPropio(f: Fila) {
   const p = propio(f);
-  return p ? (p.puntos <= 2 ? "Decide sin números" : p.puntos <= 4 ? "Números a medias" : "Sigue sus números") : "";
+  return p ? NIVELES_PROPIO[f.eventos.actividad]![p.puntos <= 2 ? 0 : p.puntos <= 4 ? 1 : 2] : "";
 }
+
+/** Qué decir en {no_sabe} si contestó que sí a las tres, o si no llegó a responderlas. */
+const SIN_FALTAS: Record<string, [string, string]> = {
+  decidir: ["qué decisión cambiarías mirando esos números", "con qué datos estás decidiendo"],
+  satisfaccion: ["sumar otra forma de escuchar a tus clientes", "preguntarles a tus clientes qué opinan"],
+};
 
 /**
  * Prioridad de seguimiento. Diagnóstico: mayor costo primero y, a igual costo, menor índice.
- * Después "decidir", de menos a más puntos. El resto, al final por fecha.
+ * Después "decidir" y "satisfacción", de menos a más puntos. El resto, al final por fecha.
  */
 function porPrioridad(a: Fila, b: Fila) {
   const x = diagnostico(a);
@@ -88,12 +120,13 @@ function porPrioridad(a: Fila, b: Fila) {
 export function Participantes() {
   const [filas, setFilas] = useState<Fila[]>();
   const [contenidos, setContenidos] = useState<Record<string, any>>({});
-  const [decidir, setDecidir] = useState<Record<string, any>>({});
+  const [propios, setPropios] = useState<Record<string, Record<string, any>>>({});
+  const [pedido, setPedido] = useState<Pedido>();
   const [filtros, setFiltros] = useState({ evento: "", rubro: "", localidad: "", nivel: "" });
   const [mensajes, setMensajes] = useState<Record<string, string>>(() => ({
     ...MENSAJES,
     ...(leer<string>("tacuara:mensaje") ? { diagnostico: leer<string>("tacuara:mensaje")! } : {}),
-    ...leer<Record<string, string>>("tacuara:mensajes"),
+    ...mensajesGuardados(),
   }));
   const [error, setError] = useState("");
 
@@ -113,7 +146,8 @@ export function Participantes() {
       setFilas(todas.sort(porPrioridad));
     })();
     leerContenidos("diagnostico").then(setContenidos, () => {});
-    leerContenidos("decidir").then(setDecidir, () => {});
+    for (const actividad of ["decidir", "satisfaccion"])
+      leerContenidos(actividad).then((c) => setPropios((p) => ({ ...p, [actividad]: c })), () => {});
   }, []);
 
   const rubro = (v: string) => (contenidos.rubros as Opcion[] | undefined)?.find((o) => o.valor === v)?.nombre ?? v;
@@ -141,6 +175,29 @@ export function Participantes() {
     setFilas((fs) => fs?.map((f) => (f.id === id ? { ...f, ...cambio } : f)));
   };
 
+  // Al borrar el contacto, la base borra en cascada sus respuestas.
+  const borrar = (f: Fila) => {
+    const antes = otros(f);
+    setPedido({
+      titulo: `Borrar a ${f.nombre}`,
+      texto: (
+        <>
+          <p>
+            Se borran los datos de {f.negocio} y sus respuestas en "{f.eventos.nombre}". Dejan de contar en la pantalla, el
+            reporte y las estadísticas.
+          </p>
+          {antes.length > 0 && <p className="font-bold">También está en: {antes.join(", ")}. Eso no se borra acá.</p>}
+        </>
+      ),
+      accion: "Borrar contacto",
+      hacer: async () => {
+        const { data, error } = await supabase.from("participantes").delete().eq("id", f.id).select("id");
+        if (error || !data?.length) return "No se pudo borrar. Probá de nuevo.";
+        setFilas((fs) => fs?.filter((x) => x.id !== f.id));
+      },
+    });
+  };
+
   // Mismo WhatsApp en otro evento: ya vino antes.
   const otros = (f: Fila) => [
     ...new Set((filas ?? []).filter((x) => x.whatsapp === f.whatsapp && x.evento_id !== f.evento_id).map((x) => x.eventos.nombre)),
@@ -149,11 +206,12 @@ export function Participantes() {
   /** Lo primero que dijo no saber; si no, lo que sabe a medias. */
   const noSabe = (f: Fila) => {
     const p = propio(f);
-    const preguntas: { id: string; corto: string }[] = decidir.propio?.preguntas ?? [];
-    const falta = preguntas.find((q) => p?.[q.id] === "no") ?? preguntas.find((q) => p?.[q.id] === "medio");
+    const preguntas: { id: string; corto: string }[] = propios[f.eventos.actividad]?.propio?.preguntas ?? [];
+    const falta =
+      preguntas.find((q) => p?.respuestas[q.id] === "no") ?? preguntas.find((q) => p?.respuestas[q.id] === "medio");
     if (falta) return falta.corto;
     // Contestó que sí a las tres, o no llegó a responderlas.
-    return p ? "qué decisión cambiarías mirando esos números" : "con qué datos estás decidiendo";
+    return SIN_FALTAS[f.eventos.actividad]?.[p ? 0 : 1] ?? "";
   };
 
   const enlaceWhatsapp = (f: Fila) => {
@@ -264,7 +322,7 @@ export function Participantes() {
             />
           </label>
         ))}
-        <p className="text-sm text-muted">Se reemplazan {"{nombre} y {negocio}"}. En el diagnóstico también {"{frente} y {costo}"}; en decidir con datos, {"{no_sabe}"}.</p>
+        <p className="text-sm text-muted">Se reemplazan {"{nombre} y {negocio}"}. En el diagnóstico también {"{frente} y {costo}"}; en satisfacción y decidir con datos, {"{no_sabe}"}.</p>
       </details>
       {error && <p className="mt-3 font-semibold text-error">{error}</p>}
       {!filas && !error && <p className="mono-label mt-6">Cargando…</p>}
@@ -293,6 +351,9 @@ export function Participantes() {
                       {f.nombre}
                       <span className="block font-normal text-muted">{f.eventos.nombre}</span>
                       {antes.length > 0 && <span className="block font-normal text-impact">También en: {antes.join(", ")}</span>}
+                      <button className="mono-label mt-1 text-error underline" onClick={() => borrar(f)}>
+                        Borrar
+                      </button>
                     </td>
                     <td className="p-2">
                       {d ? (
@@ -355,6 +416,7 @@ export function Participantes() {
           {!visibles.length && <p className="p-4 text-muted">No hay participantes con esos filtros.</p>}
         </div>
       )}
+      {pedido && <Confirmacion {...pedido} cerrar={() => setPedido(undefined)} />}
     </>
   );
 }

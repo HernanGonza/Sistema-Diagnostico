@@ -31,11 +31,12 @@ habilitan agregando su `user_id` a la tabla `admins`.
   el guion dice qué decir y hacer en cada bloque.
 - **Reporte:** PDF para el municipio, sin datos de personas: qué pasa en los comercios, qué trabajar con cada rubro y un
   plan de 12 meses. Se guarda desde la impresión del navegador ("Guardar como PDF").
-- **Participantes:** contactos para el seguimiento, con WhatsApp, estado, notas y CSV.
+- **Participantes:** contactos para el seguimiento, con WhatsApp, estado, notas y CSV. Se puede borrar un contacto suelto.
 - **Contenidos:** todos los textos de los cursos y de los reportes (ver abajo).
 - **Estadísticas:** promedios por rubro y localidad de los eventos reales, con CSV.
 
-Ni el proyector ni el reporte muestran datos de grupos con menos de 3 respuestas.
+No se muestran datos de grupos chicos: menos de 3 respuestas en el proyector y menos de 5 en el reporte. En los totales de
+costos y horas se recortan los valores extremos.
 
 ## Editar los textos
 
