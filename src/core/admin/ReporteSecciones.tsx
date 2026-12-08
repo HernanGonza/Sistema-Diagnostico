@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { FRENTES, masFaltan, nombreDe, porcentaje, type Dimension, type Pregunta } from "../../actividades/diagnostico/estadisticas";
 import { Apiladas, Barras, Cifras, Columnas, Dispersion, Lectura, Par, Tabla, Torta, type Barra, type DatoCifra } from "./ReportePiezas";
+import { frase } from "./ReporteTextos";
 import { pesos } from "./supabase";
 
 type Conteo = { si: number; medio: number; no: number };
@@ -52,7 +53,8 @@ export type Datos = {
 const millones = new Intl.NumberFormat("es-AR", { notation: "compact", maximumFractionDigits: 1 });
 const numero = (v: number) => v.toLocaleString("es-AR");
 
-export type Apartado = { id: string; etiqueta: string; titulo: string; partes: ReactNode[] };
+/** El título y la etiqueta de cada sección están en ReporteTextos, según su id. */
+export type Apartado = { id: string; partes: ReactNode[] };
 
 type Contexto = {
   datos: Datos;
@@ -66,7 +68,7 @@ type Contexto = {
 
 const NOMBRES_ACTIVIDAD: Record<string, string> = { diagnostico: "Diagnóstico digital", satisfaccion: "Conocer al cliente", decidir: "Decidir con datos" };
 
-const nombreRubro = ({ d }: Contexto, rubro: string) => (rubro === "_resto" ? "Otros rubros" : nombreDe(d, "rubro", rubro));
+const nombreRubro = ({ c, d }: Contexto, rubro: string) => (rubro === "_resto" ? frase(c.reporte, "otros_rubros") : nombreDe(d, "rubro", rubro));
 const nombreTema = ({ c }: Contexto, id: string): string => c.reporte.nombres?.[id] ?? id;
 
 const conPeor = (filas: Barra[], menorEsPeor = true) => {
@@ -93,9 +95,9 @@ function faltas(temas: Temas): Falta[] {
 }
 
 const NIVELES_PROPIO = [
-  { nombre: "Sin esa información", desde: 0, hasta: 2, color: "#D85A30" },
-  { nombre: "A medias", desde: 3, hasta: 4, color: "#cfe3b0" },
-  { nombre: "Encaminados", desde: 5, hasta: 6, color: "#27500A" },
+  { clave: "nivel_bajo", desde: 0, hasta: 2, color: "#D85A30" },
+  { clave: "nivel_medio", desde: 3, hasta: 4, color: "#cfe3b0" },
+  { clave: "nivel_alto", desde: 5, hasta: 6, color: "#27500A" },
 ];
 
 /** Valores que se suman a los del guion para las lecturas. */
@@ -162,8 +164,6 @@ function resumen(x: Contexto): Apartado {
   const temas = extra.temas;
   return {
     id: "resumen",
-    etiqueta: "Resumen",
-    titulo: "Lo que el municipio tiene que saber",
     partes: [
       <p>{c.reporte.jornada}</p>,
       ...(temas
@@ -173,24 +173,20 @@ function resumen(x: Contexto): Apartado {
               <div className="r-accion">
                 <span className="r-numero">{porcentaje(f.faltan, f.total)}%</span>
                 <div>
-                  <p className="r-sub">Pendiente: “{nombreTema(x, f.id)}”</p>
-                  <p className="r-dato">
-                    {f.faltan} de {f.total} negocios no lo hacen o lo hacen a medias.
-                  </p>
+                  <p className="r-sub">{frase(c.reporte, "pendiente", { practica: nombreTema(x, f.id) })}</p>
+                  <p className="r-dato">{frase(c.reporte, "pendiente_dato", { faltan: f.faltan, total: f.total })}</p>
                   <p>{c.reporte.significa?.[f.id]}</p>
                 </div>
               </div>
             ))
-        : [<p className="r-lectura">Todavía no hay 3 respuestas sobre los negocios propios, así que no se muestran.</p>]),
+        : [<p className="r-lectura">{frase(c.reporte, "sin_datos")}</p>]),
       ...(evento.actividad === "diagnostico"
         ? [
             <div className="r-accion">
               <span className="r-numero">$</span>
               <div>
-                <p className="r-sub">
-                  {pesos.format(stats.costos.total)} por mes que hoy se van en tareas manuales y consultas sin responder
-                </p>
-                <p>Es una estimación hecha con lo que cargó cada participante: unos $ {millones.format(stats.costos.total * 12)} al año.</p>
+                <p className="r-sub">{frase(c.reporte, "costo_titulo", { costo: pesos.format(stats.costos.total) })}</p>
+                <p>{frase(c.reporte, "costo_texto", { costo_anual: `$ ${millones.format(stats.costos.total * 12)}` })}</p>
               </div>
             </div>,
           ]
@@ -224,8 +220,6 @@ function perfil(x: Contexto): Apartado {
 
   return {
     id: "perfil",
-    etiqueta: "Perfil",
-    titulo: "Quiénes participaron",
     partes: [
       <>
         <Par>
@@ -263,8 +257,6 @@ function mapa(x: Contexto): Apartado[] {
   return [
     {
       id: "mapa",
-      etiqueta: "Mapa",
-      titulo: "Qué tiene resuelto cada rubro",
       partes: [
         <>
           <table className="r-tabla r-mapa">
@@ -311,8 +303,6 @@ function planPorRubro(x: Contexto): Apartado[] {
   return [
     {
       id: "rubros-plan",
-      etiqueta: "Rubro por rubro",
-      titulo: "Qué trabajar con cada grupo de comerciantes",
       partes: [
         <Lectura texto={c.reporte.lecturas.rubro_plan} valores={valores} />,
         ...grupos.map((g) => (
@@ -348,7 +338,7 @@ function planDeTrabajo(x: Contexto): Apartado[] {
   const temas = datos.extra.temas;
   if (!temas) return [];
   const lista = faltas(temas).slice(0, 6);
-  const plazo = (i: number) => ["0 a 3 meses", "3 a 6 meses", "6 a 12 meses"][Math.floor((i * 3) / lista.length)]!;
+  const plazo = (i: number) => frase(c.reporte, `plazo${Math.floor((i * 3) / lista.length) + 1}`);
   const prioritarios = (id: string) =>
     (datos.extra.por_rubro ?? [])
       .filter((g) => g.rubro !== "_resto" && g.temas[id])
@@ -359,8 +349,6 @@ function planDeTrabajo(x: Contexto): Apartado[] {
   return [
     {
       id: "plan",
-      etiqueta: "Plan de trabajo",
-      titulo: "Doce meses, en orden de impacto",
       partes: [
         <>
           <Tabla
@@ -372,7 +360,7 @@ function planDeTrabajo(x: Contexto): Apartado[] {
                 <b>{plazo(i)}</b>,
                 <>
                   {c.reporte.acciones?.[f.id]}
-                  <span className="r-alcance">Alcanza a {f.faltan} negocios de los que participaron.</span>
+                  <span className="r-alcance">{frase(c.reporte, "alcance", { faltan: f.faltan })}</span>
                 </>,
                 prioritarios(f.id),
                 <>
@@ -395,8 +383,6 @@ function recorrido({ datos, c, valores }: Contexto): Apartado[] {
   return [
     {
       id: "recorrido",
-      etiqueta: "En la localidad",
-      titulo: `El recorrido en ${datos.evento.localidad}`,
       partes: [
         <>
           <Cifras
@@ -431,8 +417,6 @@ function diagnostico(x: Contexto): Apartado[] {
   const lista: Apartado[] = [
     {
       id: "niveles",
-      etiqueta: "Niveles",
-      titulo: "Dónde está cada negocio",
       partes: [
         <>
           <Tabla numeros texto={[1]} columnas={["Nivel", "Qué significa", "Negocios"]} filas={c.niveles.map((n: { nombre: string; texto: string }, i: number) => [<b>{n.nombre}</b>, n.texto, stats.niveles[i]])} />
@@ -445,8 +429,6 @@ function diagnostico(x: Contexto): Apartado[] {
     },
     {
       id: "frentes",
-      etiqueta: "Frentes",
-      titulo: "Los cuatro frentes, por rubro",
       partes: [
         <>
           <Barras filas={conPeor(FRENTES.map((f) => ({ etiqueta: c.frentes[f], valor: stats.frentes[f], texto: String(stats.frentes[f]) })))} maximo={100} />
@@ -468,8 +450,6 @@ function diagnostico(x: Contexto): Apartado[] {
     },
     {
       id: "practicas",
-      etiqueta: "Herramientas",
-      titulo: "Qué prácticas ya están instaladas",
       partes: [
         <>
           <Apiladas filas={faltas(temas).reverse().map((f) => ({ etiqueta: nombreTema(x, f.id), ...temas[f.id]! }))} medio="A veces" />
@@ -483,8 +463,6 @@ function diagnostico(x: Contexto): Apartado[] {
   if (b)
     lista.push({
       id: "busqueda",
-      etiqueta: "Google Maps",
-      titulo: "¿Los encuentran?",
       partes: [
         <>
           <Par>
@@ -519,8 +497,6 @@ function diagnostico(x: Contexto): Apartado[] {
   lista.push(
     {
       id: "costos",
-      etiqueta: "Costo",
-      titulo: "Lo que cuesta no resolverlo",
       partes: [
         <>
           <Cifras
@@ -547,17 +523,15 @@ function diagnostico(x: Contexto): Apartado[] {
               <Barras filas={conPeor([...rubros].sort((a, z) => z.costo - a.costo).map((s) => ({ etiqueta: nombreDe(d, "rubro", s.valor), valor: Number(s.costo), texto: pesos.format(s.costo) })), false)} />
             </>
           )}
-          <p className="r-sub">Si se recuperara una parte de ese costo, por año</p>
+          <p className="r-sub">{frase(c.reporte, "escenarios")}</p>
           <Tabla numeros columnas={["Escenario", "Queda en la economía local"]} filas={[10, 25, 50].map((p) => [`Recuperar el ${p}%`, pesos.format((stats.costos.total * 12 * p) / 100)])} />
-          <p style={{ marginTop: "3mm", fontWeight: 600 }}>Son estimaciones y escenarios hechos con lo que cada participante cargó.</p>
+          <p style={{ marginTop: "3mm", fontWeight: 600 }}>{frase(c.reporte, "estimacion")}</p>
           <Lectura texto={t.costos} valores={valores} />
         </>,
       ],
     },
     {
       id: "quienes",
-      etiqueta: "Tamaño y localidad",
-      titulo: "Quiénes necesitan más apoyo",
       partes: [
         <>
           <p className="r-sub">Índice por cantidad de personas</p>
@@ -573,8 +547,6 @@ function diagnostico(x: Contexto): Apartado[] {
   if (extra.puntos?.length)
     lista.push({
       id: "dispersion",
-      etiqueta: "Dispersión",
-      titulo: "Índice y costo, negocio por negocio",
       partes: [
         <>
           <Dispersion puntos={extra.puntos} />
@@ -586,8 +558,6 @@ function diagnostico(x: Contexto): Apartado[] {
   if (comparacion)
     lista.push({
       id: "comparacion",
-      etiqueta: "Comparación",
-      titulo: "Frente a otros diagnósticos",
       partes: [
         <>
           <Barras
@@ -613,8 +583,6 @@ function anexo({ datos, c }: Contexto): Apartado[] {
   return [
     {
       id: "anexo",
-      etiqueta: "Anexo",
-      titulo: "Las doce preguntas, una por una",
       partes: FRENTES.map((f) => (
         <>
           <p className="r-sub">
@@ -667,8 +635,6 @@ function digital({ datos, c, d, valores }: Contexto): Apartado[] {
   return [
     {
       id: "digital",
-      etiqueta: "Punto de partida",
-      titulo: "Cómo están en lo digital",
       partes: [
         ...(previo ? [bloque("Quienes participaron hoy y ya habían hecho el diagnóstico", previo)] : []),
         ...(local ? [bloque(`Todos los diagnósticos hechos en ${datos.evento.localidad}`, local)] : []),
@@ -689,8 +655,6 @@ function propio(x: Contexto): Apartado[] {
   return [
     {
       id: "indice",
-      etiqueta: "Índice",
-      titulo: "Cuánto saben de su propio negocio",
       partes: [
         <>
           {dist && (
@@ -698,7 +662,7 @@ function propio(x: Contexto): Apartado[] {
               <Torta
                 titulo="Negocios según su nivel"
                 centro={String(extra.total_temas)}
-                porciones={NIVELES_PROPIO.map((n) => ({ etiqueta: n.nombre, color: n.color, valor: dist.slice(n.desde, n.hasta + 1).reduce((a, v) => a + v, 0) }))}
+                porciones={NIVELES_PROPIO.map((n) => ({ etiqueta: frase(c.reporte, n.clave), color: n.color, valor: dist.slice(n.desde, n.hasta + 1).reduce((a, v) => a + v, 0) }))}
               />
               <Columnas titulo="Negocios por puntaje, de 0 a 6" datos={dist.map((valor, i) => ({ etiqueta: String(i), valor }))} />
             </Par>
@@ -715,8 +679,6 @@ function propio(x: Contexto): Apartado[] {
     },
     {
       id: "situacion",
-      etiqueta: "Situación",
-      titulo: "Práctica por práctica",
       partes: [
         <Apiladas filas={orden.map((f) => ({ etiqueta: nombreTema(x, f.id), ...temas[f.id]! }))} medio="Más o menos" />,
         <Tabla

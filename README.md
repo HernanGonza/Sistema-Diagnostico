@@ -1,7 +1,56 @@
 # Sistema Diagnóstico · Tacuara
 
-Actividades interactivas para los cursos: los asistentes escanean un QR, responden desde el celular y ven su informe.
-Primera actividad: **Diagnóstico de Madurez Digital**.
+Actividades interactivas para cursos presenciales: los asistentes escanean un QR y responden desde el celular, la sala ve
+los resultados en la pantalla y, al terminar, se genera un reporte para el municipio.
+
+En producción: <https://diagnostico.tacuara.com.ar>
+
+## Tipos de evento
+
+Se elige al crear el evento y no se puede cambiar.
+
+- **Diagnóstico digital:** cada negocio se busca en Google Maps, responde sobre sus prácticas, calcula cuánto le cuesta
+  lo que hace a mano y recibe su informe.
+- **Satisfacción de clientes:** la sala responde como clientes de un bar ficticio. Con el mismo QR, el servidor reparte
+  los roles (satisfecho, neutral, insatisfecho). Al final, tres preguntas sobre el negocio propio.
+- **Decidir con datos:** cada uno decide sobre la carta del bar viendo solo las ventas. Queda en espera y, cuando se toca
+  "Habilitar segunda ronda" (proyector, guía o guion), se le abre la segunda con más datos y tres preguntas sobre su
+  negocio.
+
+## Panel de administración
+
+`/admin` pide usuario y contraseña. Los usuarios se crean en el dashboard de Supabase (Authentication → Users) y se
+habilitan agregando su `user_id` a la tabla `admins`.
+
+- **Eventos:** crear, editar, abrir o cerrar, QR, finalizar y reabrir. "Vaciar" aparece en eventos de prueba;
+  "Borrar" elimina cualquier evento con sus contactos y respuestas, con confirmación.
+- **Presentar:** tablero en vivo para el proyector. Teclas numéricas y flechas cambian de vista, `Esc` vuelve, `F`
+  pantalla completa, `G` guía.
+- **Guía** y **Guion:** para el celular de los capacitadores. La guía ordena los temas según lo que le salió a la sala;
+  el guion dice qué decir y hacer en cada bloque.
+- **Reporte:** PDF para el municipio, sin datos de personas: qué pasa en los comercios, qué trabajar con cada rubro y un
+  plan de 12 meses. Se guarda desde la impresión del navegador ("Guardar como PDF").
+- **Participantes:** contactos para el seguimiento, con WhatsApp, estado, notas y CSV.
+- **Contenidos:** todos los textos de los cursos y de los reportes (ver abajo).
+- **Estadísticas:** promedios por rubro y localidad de los eventos reales, con CSV.
+
+Ni el proyector ni el reporte muestran datos de grupos con menos de 3 respuestas.
+
+## Editar los textos
+
+En **Contenidos** se elige el tipo de evento y la sección. Los cambios se ven enseguida, sin volver a publicar.
+
+| Qué | Dónde |
+|---|---|
+| Preguntas, niveles, textos de resultado y casos del informe individual | Diagnóstico → Preguntas, Niveles, Resultados, Casos |
+| Temas de la guía del curso | Diagnóstico → Guía del curso |
+| El bar, los roles, las preguntas y las acciones sugeridas | Satisfacción → El bar, Roles, Preguntas, Acciones |
+| La carta del bar y la lectura de cada producto | Decidir con datos → El bar, Productos |
+| Preguntas "¿Y en tu negocio?" | Satisfacción y Decidir → Tu negocio |
+| Guion de los capacitadores | cada tipo → Guion |
+| Reporte del municipio: encabezado, títulos, lecturas, frases, interpretaciones, acciones y propuesta por rubro | cada tipo → Reporte |
+
+Las observaciones propias de una jornada se escriben en la pantalla del reporte de ese evento.
 
 ## Levantar en local
 
@@ -19,43 +68,8 @@ Para probar desde el celular en la misma red wifi: `npm run dev -- --host`.
 | `npm run build` | Chequeo de tipos y build a `dist/` |
 | `npm run simular -- prueba 50` | 50 participantes que llegan de a poco (solo eventos de prueba) |
 | `npm run simular -- prueba-clientes 30` | Lo mismo para la encuesta de satisfacción |
+| `npm run simular -- prueba-decidir 30` | Lo mismo para Decidir con datos |
 | `npm run test:seguridad` | Verifica que con la clave pública no se lee ninguna tabla |
-
-## Panel y curso
-
-`/admin` pide usuario y contraseña. Los usuarios se crean en el dashboard de Supabase (Authentication → Users) y
-se habilitan agregando su `user_id` a la tabla `admins`.
-
-- **Eventos:** crear, abrir o cerrar, descargar el QR. "Vaciar" aparece solo en eventos de prueba.
-  "Borrar" elimina cualquier evento con sus contactos y respuestas, con confirmación.
-- **Reporte:** PDF para el municipio, sin datos de personas: qué pasa en los comercios, qué trabajar con cada rubro y un
-  plan de 12 meses. Se guarda desde la impresión del navegador. Textos en Contenidos → Reporte. "Finalizar" cierra el evento; "Reabrir" lo vuelve a abrir.
-- **Participantes:** ordenados por costo (a quién llamar primero), con WhatsApp, estado, notas y CSV.
-- **Presentar:** teclas `1`–`5` y flechas cambian de vista, `Esc` vuelve, `F` pantalla completa, `G` guía.
-- **Guía:** abrirla en el celular, con el mismo usuario. "Mostrar en pantalla" maneja el proyector.
-
-- **Guion:** lo que dice y hace cada presentador, bloque por bloque, con reloj y datos de la sala. Se edita en Contenidos.
-- En el diagnóstico, antes de las preguntas cada uno se busca en Google Maps; se proyecta en "Te encuentran".
-  La pregunta p1 no se muestra: el servidor la calcula con esa búsqueda.
-- En "Decidir con datos", junto con la segunda ronda se responden tres preguntas sobre el negocio propio
-  (vista "En tu negocio", nivel y mensaje de WhatsApp en Participantes).
-- **Contenidos:** preguntas, niveles, textos de resultado, casos, guía del curso y textos generales.
-- **Estadísticas:** promedios por rubro y localidad de todos los eventos reales, con CSV.
-
-En el proyector, ningún segmento con menos de 3 respuestas muestra datos.
-
-## Tipos de evento
-
-Se elige al crear el evento y no se puede cambiar.
-
-- **Diagnóstico digital:** cada negocio responde sobre sí mismo y recibe su informe.
-- **Satisfacción de clientes:** la sala responde como clientes de un bar ficticio. Con el mismo QR, el servidor
-  reparte los roles (satisfecho, neutral, insatisfecho) a medida que entran. Para participar se pide nombre,
-  negocio, WhatsApp y email. Los comentarios se proyectan sin nombre y se pueden ocultar.
-
-- **Decidir con datos:** cada uno decide sobre la carta del bar viendo solo las ventas. Queda en espera, y cuando se
-  toca "Habilitar segunda ronda" (proyector, guía o guion) se le abre la segunda con más datos.
-  Simulador: `npm run simular -- prueba-decidir 30`.
 
 ## Variables de entorno
 
@@ -65,26 +79,28 @@ Se elige al crear el evento y no se puede cambiar.
 | `VITE_SUPABASE_ANON_KEY` | Clave publicable (pública). La clave secreta no va nunca acá |
 | `VITE_URL_PUBLICA` | Opcional: dirección con la que se arman los QR |
 
+## Publicación
+
+Desplegado en Vercel; la rama `develop` es producción. `vercel.json` deja el rewrite de la SPA y un cron diario
+(`/api/keepalive`) para que el plan gratuito de Supabase no pause el proyecto.
+
+El plan gratuito de Supabase no hace backups: exportar los datos después de cada curso.
+
 ## Base de datos
 
-Proyecto de Supabase "Sistema Diagnostico" (São Paulo). No hay base local: los cambios se hacen con una
-migración nueva en `supabase/migrations/`, aplicada al proyecto en la nube.
+Proyecto de Supabase "Sistema Diagnostico" (São Paulo). No hay base local: los cambios se hacen con una migración nueva
+en `supabase/migrations/`, aplicada al proyecto en la nube.
 
 - Tablas: `eventos`, `participantes`, `respuestas`, `contenidos`, `admins`. Todas con RLS.
-- Públicas: `evento_publico`, `contenido_publico`, `guardar_contacto`, `enviar_respuesta`, `obtener_informe`, `ping`.
-- Solo admin: `estadisticas_evento`.
+- Públicas: `evento_publico`, `contenido_publico`, `guardar_contacto`, `ingresar_sala`, `enviar_respuesta`,
+  `completar_ronda2`, `obtener_informe`, `ping`.
+- Solo admin: `estadisticas_evento`, `reporte_evento`.
 - Tests: pegar los archivos de `supabase/tests/` en el SQL Editor (no dejan datos).
-- Textos del curso (preguntas, niveles, resultados, casos): tabla `contenidos`. Un caso que empiece con
-  `[completar` no se muestra.
+- Los textos están en la tabla `contenidos`. Un caso que empiece con `[completar` no se muestra.
 
 ## Sumar una actividad
 
 1. Carpeta nueva en `src/actividades/` con `Formulario` e `Informe`, y su línea en `registro.ts`.
-2. Migración: ampliar el check de `eventos.actividad`, crear las funciones de validación y cálculo, y sumar el
-   caso en `guardar_contacto`, `enviar_respuesta` y `obtener_informe`.
-
-## Publicación (pendiente)
-
-Vercel, con las dos variables de entorno. `vercel.json` ya deja el rewrite de la SPA y un cron diario
-(`/api/keepalive`) para que el plan gratuito de Supabase no pause el proyecto. El subdominio está por definir.
-El plan gratuito no hace backups: exportar los datos después de cada curso.
+2. Migración: ampliar el check de `eventos.actividad`, crear las funciones de validación y cálculo, y sumar el caso en
+   `guardar_contacto`, `enviar_respuesta` y `obtener_informe`.
+3. Su panel (proyector, guía, guion y reporte) en `src/core/admin/`.

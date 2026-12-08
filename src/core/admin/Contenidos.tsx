@@ -7,12 +7,13 @@ import type { Producto } from "../../actividades/decidir/estadisticas";
 import type { TextosBusqueda } from "../../actividades/diagnostico/PasoBusqueda";
 import type { Bloque as Guionado } from "./Guion";
 import { paneles } from "./panel";
+import { FRASES_REPORTE, SECCIONES_REPORTE } from "./ReporteTextos";
 import { leerContenidos, supabase, type Opcion } from "./supabase";
 
 const SECCIONES: Record<string, string[]> = {
   diagnostico: ["Búsqueda", "Preguntas", "Niveles", "Resultados", "Casos", "Guía del curso", "Generales", "Guion", "Reporte"],
-  satisfaccion: ["El bar", "Roles", "Preguntas", "Acciones", "Guion", "Reporte"],
-  decidir: ["El bar", "Productos", "Guion", "Reporte"],
+  satisfaccion: ["El bar", "Roles", "Preguntas", "Tu negocio", "Acciones", "Guion", "Reporte"],
+  decidir: ["El bar", "Productos", "Tu negocio", "Guion", "Reporte"],
 };
 
 type Contenidos = Record<string, any>;
@@ -85,23 +86,28 @@ function Editor({ actividad }: { actividad: string }) {
           <EditorGuion c={contenidos} guardar={guardar} />
         </div>
       )}
+      {contenidos && seccion === "Tu negocio" && (
+        <div className="mt-6 flex max-w-3xl flex-col gap-8">
+          <EditorPropio c={contenidos} guardar={guardar} />
+        </div>
+      )}
       {contenidos && seccion === "Reporte" && (
         <div className="mt-6 flex max-w-3xl flex-col gap-8">
           <EditorReporte actividad={actividad} c={contenidos} guardar={guardar} />
         </div>
       )}
-      {contenidos && actividad === "satisfaccion" && seccion !== "Guion" && seccion !== "Reporte" && (
+      {contenidos && actividad === "satisfaccion" && seccion !== "Guion" && seccion !== "Reporte" && seccion !== "Tu negocio" && (
         <div className="mt-6 flex max-w-3xl flex-col gap-8">
           {/* key: cada sección arranca con su propio borrador */}
           <Satisfaccion key={seccion} seccion={seccion} c={contenidos} guardar={guardar} />
         </div>
       )}
-      {contenidos && actividad === "decidir" && seccion !== "Guion" && seccion !== "Reporte" && (
+      {contenidos && actividad === "decidir" && seccion !== "Guion" && seccion !== "Reporte" && seccion !== "Tu negocio" && (
         <div className="mt-6 flex max-w-3xl flex-col gap-8">
           <Decidir key={seccion} seccion={seccion} c={contenidos} guardar={guardar} />
         </div>
       )}
-      {contenidos && actividad === "diagnostico" && seccion !== "Guion" && seccion !== "Reporte" && (
+      {contenidos && actividad === "diagnostico" && seccion !== "Guion" && seccion !== "Reporte" && seccion !== "Tu negocio" && (
         <div className="mt-6 flex max-w-3xl flex-col gap-8">
           {seccion === "Búsqueda" && <BusquedaMapa c={contenidos} guardar={guardar} />}
           {seccion === "Preguntas" && <Preguntas c={contenidos} guardar={guardar} />}
@@ -450,6 +456,15 @@ const LECTURAS: Record<string, string> = {
   recorrido: "Recorrido en la localidad",
 };
 
+const DIAG = ["diagnostico"];
+const OTROS = ["satisfaccion", "decidir"];
+/** Secciones y frases que no salen en los tres tipos. */
+const SOLO: Record<string, string[]> = {
+  niveles: DIAG, frentes: DIAG, practicas: DIAG, busqueda: DIAG, costos: DIAG, quienes: DIAG, dispersion: DIAG, comparacion: DIAG, anexo: DIAG,
+  costo_titulo: DIAG, costo_texto: DIAG, escenarios: DIAG, estimacion: DIAG,
+  indice: OTROS, situacion: OTROS, digital: OTROS, nivel_bajo: OTROS, nivel_medio: OTROS, nivel_alto: OTROS,
+};
+
 /** Grupos de textos del reporte, además del encabezado y las lecturas. */
 const GRUPOS: [string, string][] = [
   ["nombres", "Nombre de cada práctica"],
@@ -496,6 +511,26 @@ function EditorReporte({ actividad, c, guardar }: { actividad: string; c: Conten
               cambiar={(x) => poner({ ...v, lecturas: { ...v.lecturas, [clave]: x } })}
             />
           ))}
+          <fieldset className="flex flex-col gap-3">
+            <legend className="mt-4 font-bold">Títulos de las secciones</legend>
+            <p className="text-sm text-muted">Un campo vacío vuelve al texto inicial.</p>
+            {Object.entries(SECCIONES_REPORTE)
+              .filter(([id]) => !SOLO[id] || SOLO[id].includes(actividad))
+              .map(([id, [etiqueta, titulo]]) => (
+                <div key={id} className="grid gap-2 sm:grid-cols-[1fr_2fr]">
+                  <Texto etiqueta="Etiqueta" valor={v.etiquetas?.[id] ?? etiqueta} cambiar={(x) => poner({ ...v, etiquetas: { ...v.etiquetas, [id]: x } })} />
+                  <Texto etiqueta="Título" valor={v.titulos?.[id] ?? titulo} cambiar={(x) => poner({ ...v, titulos: { ...v.titulos, [id]: x } })} />
+                </div>
+              ))}
+          </fieldset>
+          <fieldset className="flex flex-col gap-3">
+            <legend className="mt-4 font-bold">Frases del reporte</legend>
+            {Object.entries(FRASES_REPORTE)
+              .filter(([id]) => !SOLO[id] || SOLO[id].includes(actividad))
+              .map(([id, [rotuloFrase, inicial]]) => (
+                <Texto key={id} etiqueta={rotuloFrase} largo valor={v.frases?.[id] ?? inicial} cambiar={(x) => poner({ ...v, frases: { ...v.frases, [id]: x } })} />
+              ))}
+          </fieldset>
           {GRUPOS.filter(([grupo]) => v[grupo]).map(([grupo, titulo]) => (
             <fieldset key={grupo} className="flex flex-col gap-3">
               <legend className="mt-4 font-bold">{titulo}</legend>
@@ -511,6 +546,29 @@ function EditorReporte({ actividad, c, guardar }: { actividad: string; c: Conten
                     cambiar={(x) => poner({ ...v, [grupo]: { ...v[grupo], [clave]: x } })}
                   />
                 ))}
+            </fieldset>
+          ))}
+        </>
+      )}
+    </Bloque>
+  );
+}
+
+/** Las tres preguntas sobre el negocio propio. Se editan los textos, no la cantidad. */
+function EditorPropio({ c, guardar }: { c: Contenidos; guardar: Guardar }) {
+  return (
+    <Bloque
+      titulo="Preguntas sobre el negocio propio"
+      valor={c.propio as { titulo: string; preguntas: { id: string; texto: string; corto: string }[] }}
+      guardar={(v) => guardar("propio", v)}
+    >
+      {(v, poner) => (
+        <>
+          <Texto etiqueta="Título de la pantalla" valor={v.titulo} cambiar={(x) => poner({ ...v, titulo: x })} />
+          {v.preguntas.map((p, i) => (
+            <fieldset key={p.id} className="flex flex-col gap-2">
+              <Texto etiqueta={`Pregunta ${i + 1}`} largo valor={p.texto} cambiar={(x) => poner({ ...v, preguntas: con(v.preguntas, i, { ...p, texto: x }) })} />
+              <Texto etiqueta="En pocas palabras (para seguimiento)" valor={p.corto} cambiar={(x) => poner({ ...v, preguntas: con(v.preguntas, i, { ...p, corto: x }) })} />
             </fieldset>
           ))}
         </>

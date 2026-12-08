@@ -9,6 +9,7 @@ import { paneles } from "./panel";
 import { Encabezado, Paginas, type Seccion } from "./ReporteMarco";
 import { Cifras, Lectura, Tabla, Titulo } from "./ReportePiezas";
 import { anexo, apartados, cifrasPortada, extras, type Datos } from "./ReporteSecciones";
+import { completar, frase, SECCIONES_REPORTE } from "./ReporteTextos";
 import { leerContenidos, supabase } from "./supabase";
 
 // Ancho de la hoja en píxeles: en pantallas angostas se achica la vista, no el PDF.
@@ -85,8 +86,6 @@ export function Reporte() {
 
   const sala = {
     id: "sala",
-    etiqueta: "La jornada",
-    titulo: "Participación",
     partes: [
       <>
         <Tabla numeros columnas={["Indicador", "Resultado"]} filas={filasSala} />
@@ -95,7 +94,7 @@ export function Reporte() {
     ],
   };
   const observaciones = nota.trim()
-    ? [{ id: "nota", etiqueta: "Observaciones", titulo: "De los capacitadores", partes: [<p className="r-lectura" style={{ whiteSpace: "pre-line", marginTop: 0 }}>{nota.trim()}</p>] }]
+    ? [{ id: "nota", partes: [<p className="r-lectura" style={{ whiteSpace: "pre-line", marginTop: 0 }}>{nota.trim()}</p>] }]
     : [];
   let cuerpo = stats.suficiente ? apartados(contexto) : [];
   if (cuerpo.length) cuerpo = [cuerpo[0]!, sala, ...cuerpo.slice(1), ...observaciones, ...anexo(contexto)];
@@ -111,10 +110,7 @@ export function Reporte() {
           </p>
           <Cifras datos={cifrasPortada(contexto)} />
           {!stats.suficiente && (
-            <p className="r-lectura">
-              Todavía no hay 3 respuestas completas. Para proteger la identidad de quienes participan, los resultados no se
-              muestran.
-            </p>
+            <p className="r-lectura">{frase(marca, "sin_respuestas")}</p>
           )}
         </>,
       ],
@@ -126,7 +122,11 @@ export function Reporte() {
           p
         ) : (
           <>
-            <Titulo numero={i + 1} etiqueta={a.etiqueta} titulo={a.titulo} />
+            <Titulo
+              numero={i + 1}
+              etiqueta={marca.etiquetas?.[a.id]?.trim() || SECCIONES_REPORTE[a.id]![0]}
+              titulo={completar(marca.titulos?.[a.id]?.trim() || SECCIONES_REPORTE[a.id]![1], valores)}
+            />
             {p}
           </>
         ),
