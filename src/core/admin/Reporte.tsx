@@ -64,7 +64,8 @@ export function Reporte() {
   if (error) return <p className="p-6 font-semibold text-error">{error}</p>;
   if (!datos || !contenidos || !delDiagnostico) return <p className="mono-label p-6">Armando el reporte…</p>;
 
-  const { evento, participacion, stats } = datos;
+  const { evento, participacion, stats, jornada } = datos;
+  const valoracion = jornada.promedio?.toLocaleString("es-AR", { minimumFractionDigits: 1 });
   const marca = contenidos.reporte;
   const presentes = Number(asistentes) || 0;
   const valores: Record<string, string> = {
@@ -82,6 +83,7 @@ export function Reporte() {
   filasSala.push(["Completaron la actividad", participacion.completaron]);
   if (presentes) filasSala.push(["Tasa de participación", `${Math.min(100, porcentaje(participacion.registrados, presentes))}%`]);
   filasSala.push(["Tasa de finalización", `${porcentaje(participacion.completaron, participacion.registrados)}%`]);
+  if (valoracion) filasSala.push(["Valoración de la jornada", `${valoracion} sobre 5 (${jornada.respuestas} respuestas)`]);
   if (participacion.volvieron) filasSala.push(["Ya habían venido a otra jornada", participacion.volvieron]);
 
   const sala = {
@@ -121,6 +123,11 @@ export function Reporte() {
             {evento.es_prueba && <span style={{ marginLeft: "3mm", color: "#D85A30", whiteSpace: "nowrap" }}>Evento de prueba</span>}
           </p>
           <Cifras datos={cifrasPortada(contexto)} />
+          {valoracion && (
+            <p className="r-lectura" style={{ fontWeight: 600 }}>
+              {frase(marca, "valoracion", { valoracion, cuantos: jornada.respuestas })}
+            </p>
+          )}
           {!stats.suficiente && (
             <p className="r-lectura">{frase(marca, "sin_respuestas")}</p>
           )}

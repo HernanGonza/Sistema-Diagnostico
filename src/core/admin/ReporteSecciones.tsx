@@ -48,6 +48,8 @@ export type Datos = {
       repiten: number;
     };
   };
+  /** Pregunta de cierre; sin promedio si respondieron menos que el mínimo. */
+  jornada: { respuestas: number; promedio: number | null };
 };
 
 const millones = new Intl.NumberFormat("es-AR", { notation: "compact", maximumFractionDigits: 1 });

@@ -28,5 +28,7 @@ export async function leerContenidos(actividad: string): Promise<Record<string, 
 
 export const pesos = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
 
-export const enlaceEvento = (slug: string) =>
-  `${(import.meta.env.VITE_URL_PUBLICA || location.origin).replace(/\/$/, "")}/e/${slug}`;
+const base = () => (import.meta.env.VITE_URL_PUBLICA || location.origin).replace(/\/$/, "");
+export const enlaceEvento = (slug: string) => `${base()}/e/${slug}`;
+/** Pregunta de cierre de la jornada. */
+export const enlaceCierre = (slug: string) => `${base()}/c/${slug}`;

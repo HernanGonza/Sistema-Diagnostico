@@ -1,13 +1,16 @@
 // Diapositivas del proyector y controles para pasarlas. Los tamaños van en "em", como en las vistas.
-import { Fragment, type ReactNode } from "react";
+import QRCode from "qrcode";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 
 import { atraso, Cien, Cifra, Dona, Leyenda, Numero } from "../marca/animado";
 import { Bauhaus, palettes, ShapeStrip } from "../marca/bauhaus";
 import { irAPaso, tituloDe, type Paso } from "./charlas";
 import type { Estado } from "./presentacion";
+import { enlaceCierre, supabase } from "./supabase";
 
-export function Diapositiva({ paso }: { paso: Paso }) {
+export function Diapositiva({ paso, evento }: { paso: Paso; evento: { id: string; slug: string } }) {
   if (paso.tipo === "vista") return null;
+  if (paso.tipo === "despedida") return <Despedida sobre={paso.sobre} titulo={paso.titulo} texto={paso.texto} evento={evento} />;
 
   if (paso.tipo === "portada" || paso.tipo === "frase") {
     const portada = paso.tipo === "portada";
@@ -169,6 +172,43 @@ export function Diapositiva({ paso }: { paso: Paso }) {
         </p>
       )}
     </Marco>
+  );
+}
+
+function Despedida({ sobre, titulo, texto, evento }: { sobre: string; titulo: string; texto?: string; evento: { id: string; slug: string } }) {
+  const url = enlaceCierre(evento.slug);
+  const [qr, setQr] = useState("");
+  const [total, setTotal] = useState(0);
+  useEffect(() => {
+    QRCode.toDataURL(url, { width: 1200, margin: 2 }).then(setQr);
+  }, [url]);
+  // Solo la cantidad: el promedio no se proyecta.
+  useEffect(() => {
+    const contar = () =>
+      supabase
+        .from("participantes")
+        .select("id", { count: "exact", head: true })
+        .eq("evento_id", evento.id)
+        .not("valoracion", "is", null)
+        .then(({ count }) => count !== null && setTotal(count));
+    contar();
+    const reloj = setInterval(contar, 4000);
+    return () => clearInterval(reloj);
+  }, [evento.id]);
+  return (
+    <div className="aparecer flex h-full items-center justify-center gap-[4em] bg-ink px-[2em] py-[1.5em] text-background chico:h-auto chico:flex-col chico:gap-4 chico:text-center">
+      <div className="entra flex max-w-[24em] flex-col gap-[1.2em]">
+        <Sobre texto={sobre} />
+        <h1 className="display text-[4.8em] chico:text-[2.4em]">{titulo}</h1>
+        <p className="text-[2em] leading-snug font-bold chico:text-[1.2em]">Escaneá: una sola pregunta sobre la jornada.</p>
+        {texto && <p className="text-[1.5em] leading-snug chico:text-[1em]">{texto}</p>}
+        <p className="text-[1.2em] font-bold break-all">{url.replace(/^https?:\/\//, "")}</p>
+        <p className="mono-label !text-[1em] text-accent" aria-live="polite">
+          {total} {total === 1 ? "respuesta" : "respuestas"}
+        </p>
+      </div>
+      {qr && <img src={qr} alt={`Código QR para entrar a ${url}`} className="pop aspect-square h-[80%] min-h-0 object-contain chico:h-auto chico:w-full chico:max-w-72" />}
+    </div>
   );
 }
 

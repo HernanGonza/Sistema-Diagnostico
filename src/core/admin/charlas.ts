@@ -8,6 +8,8 @@ export type Diapo =
   | { tipo: "lista"; sobre: string; titulo: string; puntos: string[]; fuente?: string }
   | { tipo: "tarjetas"; sobre: string; titulo: string; tarjetas: { titulo: string; texto: string }[]; fuente?: string }
   | { tipo: "cifra"; sobre: string; cifra: string; texto: string; fuente: string; grafico?: "anillo" | "cien" }
+  // La última: muestra el QR de la pregunta de cierre.
+  | { tipo: "despedida"; sobre: string; titulo: string; texto?: string }
   | { tipo: "mito"; sobre: string; mito: string; realidad: string }
   | { tipo: "notas"; sobre: string; titulo: string; grupos: { nombre: string; notas: number[] }[]; texto?: string }
   | { tipo: "dona"; sobre: string; titulo: string; centro: [string, string]; partes: [string, number, string][]; texto?: string }
@@ -18,11 +20,15 @@ export type Paso = { id?: string; nota: string[] } & (Diapo | { tipo: "vista"; v
 
 const gracias: Paso = {
   id: "gracias",
-  tipo: "portada",
-  sobre: "Fin",
+  tipo: "despedida",
+  sobre: "Antes de irte",
   titulo: "Gracias",
   texto: "Nos quedamos un rato por si quieren charlar.",
-  nota: ["No ofrecer servicios ni precios desde el frente.", "Quedarse disponibles y cerrar el evento en el panel."],
+  nota: [
+    "Pedir que escaneen antes de irse: es una sola pregunta sobre la jornada.",
+    "No ofrecer servicios ni precios desde el frente.",
+    "Cerrar el evento recién cuando el contador deje de subir.",
+  ],
 };
 
 const corte = (texto: string): Paso => ({

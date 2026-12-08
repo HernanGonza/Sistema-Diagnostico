@@ -231,6 +231,7 @@ export default function Formulario({ evento }: { evento: Evento }) {
             propio: borrador.propio,
           },
         });
+        guardar(`${clave}:informe`, token); // lo usa la pantalla de cierre de la jornada
         guardar(clave, null);
         navegar(`/r/${token}`, { replace: true });
         return;

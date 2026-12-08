@@ -136,7 +136,7 @@ export function Presentar() {
           {vista?.Demo && <vista.Demo localidad={evento.localidad} />}
           <div key={`${estado.vista}-${numero}`} className="min-h-0 flex-1 chico:flex-none">
           {estado.vista === "diapo" && pasos[numero] && pasos[numero].tipo !== "vista" ? (
-            <Diapositiva paso={pasos[numero]} />
+            <Diapositiva paso={pasos[numero]} evento={evento} />
           ) : estado.vista === "recepcion" || !vista ? (
             <Recepcion
               slug={evento.slug}

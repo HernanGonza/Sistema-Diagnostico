@@ -46,6 +46,8 @@ type Fila = {
   email: string | null;
   estado_seguimiento: string;
   notas: string;
+  /** Lo pidió en la pantalla de cierre de la jornada. */
+  quiere_charla: boolean;
   created_at: string;
   eventos: { nombre: string; actividad: string };
   respuestas: {
@@ -103,6 +105,9 @@ const SIN_FALTAS: Record<string, [string, string]> = {
   satisfaccion: ["sumar otra forma de escuchar a tus clientes", "preguntarles a tus clientes qué opinan"],
 };
 
+/** Primero quien pidió charlar; después, la prioridad por resultado. */
+const porSeguimiento = (a: Fila, b: Fila) => Number(b.quiere_charla) - Number(a.quiere_charla) || porPrioridad(a, b);
+
 /**
  * Prioridad de seguimiento. Diagnóstico: mayor costo primero y, a igual costo, menor índice.
  * Después "decidir" y "satisfacción", de menos a más puntos. El resto, al final por fecha.
@@ -122,7 +127,7 @@ export function Participantes() {
   const [contenidos, setContenidos] = useState<Record<string, any>>({});
   const [propios, setPropios] = useState<Record<string, Record<string, any>>>({});
   const [pedido, setPedido] = useState<Pedido>();
-  const [filtros, setFiltros] = useState({ evento: "", rubro: "", localidad: "", nivel: "" });
+  const [filtros, setFiltros] = useState({ evento: "", rubro: "", localidad: "", nivel: "", charla: "" });
   const [mensajes, setMensajes] = useState<Record<string, string>>(() => ({
     ...MENSAJES,
     ...(leer<string>("tacuara:mensaje") ? { diagnostico: leer<string>("tacuara:mensaje")! } : {}),
@@ -143,7 +148,7 @@ export function Participantes() {
         todas.push(...(data as Fila[]));
         if (data.length < 1000) break;
       }
-      setFilas(todas.sort(porPrioridad));
+      setFilas(todas.sort(porSeguimiento));
     })();
     leerContenidos("diagnostico").then(setContenidos, () => {});
     for (const actividad of ["decidir", "satisfaccion"])
@@ -161,6 +166,7 @@ export function Participantes() {
         return (
           (!filtros.evento || f.evento_id === filtros.evento) &&
           (!filtros.rubro || f.rubro === filtros.rubro) &&
+          (!filtros.charla || f.quiere_charla) &&
           (!filtros.localidad || f.localidad === filtros.localidad) &&
           (!filtros.nivel || (filtros.nivel === "sin" ? !f.respuestas[0] : String(r?.nivel) === filtros.nivel))
         );
@@ -232,7 +238,7 @@ export function Participantes() {
       "participantes-tacuara.csv",
       aCsv([
         ["Fecha", "Evento", "También en", "Nombre", "Negocio", "Rubro", "Personas", "Localidad", "WhatsApp", "Email", "Índice", "Nivel",
-          "Frente más flojo", "Costo mensual", "En Google", "Estado", "Notas", "Informe"],
+          "Frente más flojo", "Costo mensual", "En Google", "Quiere charlar", "Estado", "Notas", "Informe"],
         ...visibles.map((f) => {
           const x = f.respuestas[0];
           const d = diagnostico(f);
@@ -252,6 +258,7 @@ export function Participantes() {
             frente(d?.frente_debil),
             d?.costo_total ?? "",
             enElMapa(f),
+            f.quiere_charla ? "Sí" : "",
             ESTADOS.find(([v]) => v === f.estado_seguimiento)?.[1] ?? "",
             f.notas,
             d ? `${location.origin}/r/${x!.token}` : "",
@@ -260,7 +267,7 @@ export function Participantes() {
       ]),
     );
 
-  const opciones = (clave: "evento" | "rubro" | "localidad" | "nivel", etiqueta: string, lista: [string, string][]) => (
+  const opciones = (clave: "evento" | "rubro" | "localidad" | "nivel" | "charla", etiqueta: string, lista: [string, string][]) => (
     <select
       aria-label={etiqueta}
       className="min-h-11 border border-dashed bg-background px-3"
@@ -298,6 +305,7 @@ export function Participantes() {
           ...[1, 2, 3, 4, 5].map((n): [string, string] => [String(n), String(nivel(n))]),
           ["sin", "Sin terminar"],
         ])}
+        {opciones("charla", "Todos los contactos", [["si", "Quieren charlar"]])}
       </div>
       <details className="mt-4">
         <summary className="mono-label cursor-pointer">Mensaje de WhatsApp</summary>
@@ -349,6 +357,7 @@ export function Participantes() {
                   <tr key={f.id} className="dashed-b align-top">
                     <td className="p-2 font-bold">
                       {f.nombre}
+                      {f.quiere_charla && <span className="mono-label ml-2 bg-accent px-2 text-[#14170f]">Quiere charlar</span>}
                       <span className="block font-normal text-muted">{f.eventos.nombre}</span>
                       {antes.length > 0 && <span className="block font-normal text-impact">También en: {antes.join(", ")}</span>}
                       <button className="mono-label mt-1 text-error underline" onClick={() => borrar(f)}>

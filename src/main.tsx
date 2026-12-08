@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router";
 
 import { Aviso, Cargando } from "./core/marca/Pagina";
+import { Cierre } from "./core/paginas/Cierre";
 import { Informe } from "./core/paginas/Informe";
 import { Participar } from "./core/paginas/Participar";
 import { Privacidad } from "./core/paginas/Privacidad";
@@ -17,6 +18,7 @@ createRoot(document.getElementById("root")!).render(
       <Routes>
         <Route path="/e/:slug" element={<Participar />} />
         <Route path="/r/:token" element={<Informe />} />
+        <Route path="/c/:slug" element={<Cierre />} />
         <Route path="/privacidad" element={<Privacidad />} />
         <Route
           path="/admin/*"
