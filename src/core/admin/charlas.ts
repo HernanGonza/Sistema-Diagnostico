@@ -93,7 +93,7 @@ const diagnostico: Paso[] = [
     cifra: "85%",
     grafico: "cien",
     texto: "buscó información en internet antes de comprar en una tienda física.",
-    fuente: "CACE, Estudio Anual de Comercio Electrónico 2025. Encuesta a personas que compran por internet.",
+    fuente: "CACE, Estudio Anual de Comercio Electrónico 2025. Encuesta a compradores online que además compraron en locales.",
     nota: [
       "Vender en el local y estar en internet no compiten: lo digital lleva gente al mostrador.",
       "Ser honestos: la encuesta es a gente que ya compra online, no a toda la población.",
