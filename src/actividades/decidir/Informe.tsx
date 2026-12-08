@@ -27,7 +27,7 @@ export default function Informe({ datos: iniciales }: { datos: Datos }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Decidir con datos · Tacuara";
+    document.title = "Qué te deja ganancia · Tacuara";
     let activo = true;
     const pedir = () =>
       rpc<Contenido>("contenido_publico", { p_actividad: "decidir" }).then(

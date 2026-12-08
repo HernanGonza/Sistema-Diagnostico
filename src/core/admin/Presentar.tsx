@@ -2,6 +2,7 @@ import QRCode from "qrcode";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 
+import { Numero } from "../marca/animado";
 import { Aviso, Cargando, Logo } from "../marca/Pagina";
 import { CHARLAS, irAPaso } from "./charlas";
 import { Diapositiva, Pasador } from "./Diapositiva";
@@ -133,9 +134,9 @@ export function Presentar() {
       <div className="flex min-h-0 flex-1 chico:flex-col">
         <main className="flex min-w-0 flex-1 flex-col gap-[0.8em] p-[1.2em] chico:flex-none chico:p-3">
           {vista?.Demo && <vista.Demo localidad={evento.localidad} />}
-          <div className="min-h-0 flex-1 chico:flex-none">
+          <div key={`${estado.vista}-${numero}`} className="min-h-0 flex-1 chico:flex-none">
           {estado.vista === "diapo" && pasos[numero] && pasos[numero].tipo !== "vista" ? (
-            <Diapositiva key={numero} paso={pasos[numero]} />
+            <Diapositiva paso={pasos[numero]} />
           ) : estado.vista === "recepcion" || !vista ? (
             <Recepcion
               slug={evento.slug}
@@ -188,13 +189,15 @@ function Recepcion({
   }, [url]);
   return (
     <div className="flex h-full items-center justify-center gap-[4em] chico:h-auto chico:flex-col chico:gap-4 chico:text-center">
-      {qr && <img src={qr} alt={`Código QR para entrar a ${url}`} className="aspect-square h-full max-h-full min-h-0 object-contain chico:h-auto chico:w-full chico:max-w-72" />}
-      <div className="flex max-w-[26em] flex-col gap-[1.2em]">
+      {qr && <img src={qr} alt={`Código QR para entrar a ${url}`} className="pop aspect-square h-full max-h-full min-h-0 object-contain chico:h-auto chico:w-full chico:max-w-72" />}
+      <div className="entra flex max-w-[26em] flex-col gap-[1.2em]">
         <p className="mono-label !text-[1em]">{nombre}</p>
         <h1 className="display text-[3.6em]">Escaneá y respondé</h1>
         <p className="text-[1.5em] font-bold break-all">{url.replace(/^https?:\/\//, "")}</p>
         <p aria-live="polite">
-          <span className={`display block text-impact tabular-nums ${detalle ? "text-[5em]" : "text-[8em]"}`}>{total}</span>
+          <span className={`display block text-impact tabular-nums ${detalle ? "text-[5em]" : "text-[8em]"}`}>
+            <Numero valor={total} />
+          </span>
           <span className="text-[1.6em]">{contador[total === 1 ? 0 : 1]}</span>
         </p>
         {detalle}

@@ -126,8 +126,27 @@
 .aparecer { animation: aparecer 220ms ease both; }
 @keyframes aparecer { from { opacity: 0; transform: translateX(12px); } }
 
+/* Entradas del proyector. El atraso de cada elemento va en --d. */
+.entra { animation: entra 600ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0ms) both; }
+.tarjeta:nth-child(2) { --d: 180ms; }
+.tarjeta:nth-child(3) { --d: 360ms; }
+.pop { animation: pop 450ms cubic-bezier(0.3, 1.6, 0.5, 1) var(--d, 0ms) both; }
+.crece-x { transform-origin: left; animation: crece-x 1000ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0ms) both; }
+.crece-y { transform-origin: bottom; animation: crece-y 1000ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0ms) both; }
+.dibuja { animation: dibuja 1100ms ease-out var(--d, 0ms) both; transition: stroke-dasharray 700ms, stroke-dashoffset 700ms; }
+.flota { animation: flota 6s ease-in-out infinite; }
+.viaja { animation: viaja 1200ms cubic-bezier(0.4, 0, 0.2, 1) var(--d, 0ms) both; }
+@keyframes entra { from { opacity: 0; transform: translateY(0.9em); } }
+@keyframes pop { from { opacity: 0; transform: scale(0.3); } }
+@keyframes crece-x { from { transform: scaleX(0); } }
+@keyframes crece-y { from { transform: scaleY(0); } }
+@keyframes dibuja { from { stroke-dasharray: 0 100; } }
+@keyframes flota { 50% { transform: translateY(-0.8em) rotate(2deg); } }
+@keyframes viaja { from { left: var(--desde); } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  *, *::before, *::after { animation-delay: 0ms !important; animation-iteration-count: 1 !important; }
 }
 
 @media print {

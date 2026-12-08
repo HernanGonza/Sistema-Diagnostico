@@ -66,7 +66,7 @@ type Contexto = {
   conPlan: boolean;
 };
 
-const NOMBRES_ACTIVIDAD: Record<string, string> = { diagnostico: "Diagnóstico digital", satisfaccion: "Conocer al cliente", decidir: "Decidir con datos" };
+const NOMBRES_ACTIVIDAD: Record<string, string> = { diagnostico: "¿Qué tan digital es tu negocio?", satisfaccion: "Qué piensan tus clientes", decidir: "Qué te deja ganancia" };
 
 const nombreRubro = ({ c, d }: Contexto, rubro: string) => (rubro === "_resto" ? frase(c.reporte, "otros_rubros") : nombreDe(d, "rubro", rubro));
 const nombreTema = ({ c }: Contexto, id: string): string => c.reporte.nombres?.[id] ?? id;
@@ -406,7 +406,7 @@ function recorrido({ datos, c, valores }: Contexto): Apartado[] {
   ];
 }
 
-// ---------- Diagnóstico digital ----------
+// ---------- ¿Qué tan digital es tu negocio? ----------
 
 function diagnostico(x: Contexto): Apartado[] {
   const { datos, c, d, valores } = x;
@@ -607,7 +607,7 @@ function anexo({ datos, c }: Contexto): Apartado[] {
   ];
 }
 
-// ---------- Conocer al cliente y Decidir con datos ----------
+// ---------- Qué piensan tus clientes y Qué te deja ganancia ----------
 
 /** El punto de partida digital: de quienes vinieron, o de la localidad. */
 function digital({ datos, c, d, valores }: Contexto): Apartado[] {

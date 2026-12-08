@@ -42,7 +42,7 @@ type Panel = {
 
 export const paneles: Record<string, Panel> = {
   diagnostico: {
-    nombre: "Diagnóstico digital",
+    nombre: "¿Qué tan digital es tu negocio?",
     color: "bg-accent text-[#14170f]",
     vistas: VISTAS_DIAGNOSTICO,
     Temario: TemarioDiagnostico,
@@ -67,7 +67,7 @@ export const paneles: Record<string, Panel> = {
     }),
   },
   satisfaccion: {
-    nombre: "Satisfacción de clientes",
+    nombre: "Qué piensan tus clientes",
     color: "bg-ink text-background",
     vistas: VISTAS_SATISFACCION,
     Temario: TemarioSatisfaccion,
@@ -95,7 +95,7 @@ export const paneles: Record<string, Panel> = {
     Recepcion: Reparto,
   },
   decidir: {
-    nombre: "Decidir con datos",
+    nombre: "Qué te deja ganancia",
     color: "bg-tierra text-white",
     vistas: VISTAS_DECIDIR,
     Temario: TemarioDecidir,

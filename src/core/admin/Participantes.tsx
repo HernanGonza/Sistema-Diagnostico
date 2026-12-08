@@ -19,9 +19,9 @@ const MENSAJES: Record<string, string> = {
   diagnostico:
     "Hola {nombre}, soy de Tacuara. Vimos juntos el diagnóstico digital de {negocio}. ¿Te quedó alguna duda sobre el resultado?",
   satisfaccion:
-    "Hola {nombre}, soy de Tacuara. Compartimos la capacitación sobre conocer al cliente. En {negocio}, ¿ya pudiste empezar a {no_sabe}?",
+    'Hola {nombre}, soy de Tacuara. Compartimos la capacitación "Qué piensan tus clientes". En {negocio}, ¿ya pudiste empezar a {no_sabe}?',
   decidir:
-    "Hola {nombre}, soy de Tacuara. Compartimos la capacitación sobre decidir con datos. En {negocio}, ¿ya pudiste ver {no_sabe}?",
+    'Hola {nombre}, soy de Tacuara. Compartimos la capacitación "Qué te deja ganancia". En {negocio}, ¿ya pudiste ver {no_sabe}?',
 };
 
 /** El mensaje inicial anterior de satisfacción: si quedó guardado sin cambios, se reemplaza por el nuevo. */
@@ -303,9 +303,9 @@ export function Participantes() {
         <summary className="mono-label cursor-pointer">Mensaje de WhatsApp</summary>
         {(
           [
-            ["diagnostico", "Después del diagnóstico digital"],
-            ["satisfaccion", "Después de satisfacción de clientes"],
-            ["decidir", "Después de decidir con datos"],
+            ["diagnostico", "Después de ¿Qué tan digital es tu negocio?"],
+            ["satisfaccion", "Después de Qué piensan tus clientes"],
+            ["decidir", "Después de Qué te deja ganancia"],
           ] as const
         ).map(([actividad, etiqueta]) => (
           <label key={actividad} className="mt-2 block max-w-3xl text-sm font-semibold">

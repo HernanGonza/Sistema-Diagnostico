@@ -371,7 +371,7 @@ function Satisfaccion({ seccion, c, guardar }: { seccion: string; c: Contenidos;
   );
 }
 
-/** Textos y carta de "Decidir con datos". La cantidad de productos queda fija. */
+/** Textos y carta de "Qué te deja ganancia". La cantidad de productos queda fija. */
 function Decidir({ seccion, c, guardar }: { seccion: string; c: Contenidos; guardar: Guardar }) {
   if (seccion === "El bar") {
     const campos = [

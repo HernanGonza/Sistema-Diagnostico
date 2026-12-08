@@ -2,6 +2,7 @@
 import type { PropsVista } from "../../core/admin/panel";
 import type { Estado } from "../../core/admin/presentacion";
 import { pesos } from "../../core/admin/supabase";
+import { atraso, Cifra, Dona, Leyenda, Numero } from "../../core/marca/animado";
 import { porcentaje } from "../diagnostico/estadisticas";
 import { Barra, Tarjeta } from "../diagnostico/Tablero";
 import { CATEGORIAS, NIVELES, total, type Estadisticas, type PreguntaPropia, type Producto, type Votos } from "./estadisticas";
@@ -32,7 +33,17 @@ function Reparto({ votos, productos, base }: { votos: Votos; productos: Producto
         return (
           <Tarjeta key={c.id} titulo={c.titulo}>
             <div className="flex flex-col gap-[0.5em]">
-              {filas.slice(0, 7).map((p) => (
+              {filas[0] && (
+                <div className="flex flex-col items-center gap-[0.3em] text-center">
+                  <Dona partes={[{ nombre: filas[0].nombre, valor: porcentaje(v[filas[0].id]!, base), color: "var(--color-accent)" }]} total={100} grosor={14} className="w-[11em]">
+                    <span className="display text-[2.6em] tabular-nums">
+                      <Numero valor={porcentaje(v[filas[0].id]!, base)} />%
+                    </span>
+                  </Dona>
+                  <p className="text-[1.3em] leading-tight font-extrabold">{filas[0].nombre}</p>
+                </div>
+              )}
+              {filas.slice(1, 5).map((p) => (
                 <Barra key={p.id} etiqueta={p.nombre} valor={`${porcentaje(v[p.id]!, base)}%`} ancho={porcentaje(v[p.id]!, base)} />
               ))}
             </div>
@@ -88,11 +99,15 @@ function Cambios({ datos, contenidos }: Props) {
     <div className="grid h-full grid-cols-[1fr_2fr] gap-[1em] chico:h-auto chico:grid-cols-1">
       <div className="flex flex-col justify-around bg-ink p-[1.5em] text-center text-background">
         <div>
-          <p className="display text-[6em] leading-[1.15]! text-accent tabular-nums">{porcentaje(datos.cambiaron!, datos.total2)}%</p>
+          <p className="pop display text-[6em] leading-[1.15]! text-accent tabular-nums">
+            <Numero valor={porcentaje(datos.cambiaron!, datos.total2)} />%
+          </p>
           <p className="text-[1.4em]">cambió al menos una decisión</p>
         </div>
         <div>
-          <p className="display text-[4em] leading-[1.15]! tabular-nums">{datos.cambios!.toLocaleString("es-AR")}</p>
+          <p className="display text-[4em] leading-[1.15]! tabular-nums">
+            <Cifra texto={datos.cambios!.toLocaleString("es-AR")} />
+          </p>
           <p className="text-[1.3em]">decisiones de 5, en promedio</p>
         </div>
       </div>
@@ -106,12 +121,16 @@ function Cambios({ datos, contenidos }: Props) {
           return (
             <Tarjeta key={c.id} titulo={c.titulo}>
               <ul className="flex flex-col gap-[0.8em]">
-                {filas.map((p) => (
-                  <li key={p.id}>
+                {filas.map((p, i) => (
+                  <li key={p.id} className="entra" style={atraso(i * 150)}>
                     <p className="truncate">{p.nombre}</p>
                     <p className="text-[1.3em] tabular-nums">
-                      {p.a}% → <strong className={p.d > p.a ? "text-impact" : "text-tierra"}>{p.d}%</strong>
+                      {p.a}% →{" "}
+                      <strong className={p.d > p.a ? "text-impact" : "text-tierra"}>
+                        <Numero valor={p.d} />%
+                      </strong>
                     </p>
+                    <Recorrido antes={p.a} despues={p.d} atrasoMs={500 + i * 150} />
                   </li>
                 ))}
                 {!filas.length && <li className="text-muted">Sin cambios.</li>}
@@ -121,6 +140,21 @@ function Cambios({ datos, contenidos }: Props) {
         })}
       </div>
     </div>
+  );
+}
+
+/** De dónde venía y a dónde fue: un punto que se desplaza entre los dos porcentajes. */
+function Recorrido({ antes, despues, atrasoMs }: { antes: number; despues: number; atrasoMs: number }) {
+  const color = despues > antes ? "bg-impact" : "bg-tierra";
+  return (
+    <span className="relative mx-[0.5em] block h-[1em]" aria-hidden="true">
+      <span className="absolute inset-x-0 top-[0.45em] h-[0.12em] bg-warm" />
+      <span className="absolute top-[0.15em] size-[0.7em] -translate-x-1/2 rounded-full border-2 border-muted" style={{ left: `${antes}%` }} />
+      <span
+        className={`viaja absolute top-[0.05em] -ml-[0.45em] size-[0.9em] rounded-full ${color}`}
+        style={{ left: `${despues}%`, "--desde": `${antes}%`, ...atraso(atrasoMs) } as React.CSSProperties}
+      />
+    </span>
   );
 }
 
@@ -136,20 +170,24 @@ function Numeros({ contenidos }: Props) {
         <span className="text-right">Por unidad</span>
         <span>Ganancia del mes</span>
       </p>
-      {filas.map((p) => (
-        <div key={p.id} className={columnas}>
+      {filas.map((p, i) => (
+        <div key={p.id} className={`entra ${columnas}`} style={atraso(i * 120)}>
           <span className="min-w-0">
             <span className="block truncate font-extrabold">{p.nombre}</span>
             {!!p.arrastra && <span className="block truncate text-[0.75em] text-impact">+ {pesos.format(p.arrastra)} en adicionales</span>}
           </span>
-          <span className="text-right tabular-nums">{p.vendidos}</span>
+          <span className="text-right tabular-nums">
+            <Numero valor={p.vendidos} />
+          </span>
           <span className="text-right tabular-nums">{pesos.format(p.ganancia)}</span>
           <span className="flex items-center gap-[0.5em]">
             <span className="flex h-[1.1em] flex-1 bg-warm">
-              <span className="block h-full bg-accent" style={{ width: `${(total(p) / maximo) * 100}%` }} />
-              {!!p.arrastra && <span className="block h-full bg-accent/40" style={{ width: `${(p.arrastra / maximo) * 100}%` }} />}
+              <span className="crece-x block h-full bg-accent" style={{ width: `${(total(p) / maximo) * 100}%`, ...atraso(300 + i * 120) }} />
+              {!!p.arrastra && <span className="crece-x block h-full bg-accent/40" style={{ width: `${(p.arrastra / maximo) * 100}%`, ...atraso(900 + i * 120) }} />}
             </span>
-            <strong className="w-[5.5em] text-right tabular-nums">{pesos.format(total(p))}</strong>
+            <strong className="w-[5.5em] text-right tabular-nums">
+              <Cifra texto={pesos.format(total(p))} />
+            </strong>
           </span>
         </div>
       ))}
@@ -165,8 +203,8 @@ function Lecturas({ contenidos, estado, cambiar }: Props) {
       <div className="flex h-full flex-col gap-[1em] chico:h-auto">
         <p className="text-[1.4em]">¿Qué mostraban los datos de cada uno?</p>
         <div className="grid flex-1 grid-cols-5 gap-[0.8em] chico:grid-cols-2">
-          {productos.map((x) => (
-            <button key={x.id} className="border border-dashed border-muted p-[0.5em] text-[1.3em] font-extrabold" onClick={() => cambiar({ pregunta: x.id })}>
+          {productos.map((x, i) => (
+            <button key={x.id} style={atraso(i * 80)} className="pop border border-dashed border-muted p-[0.5em] text-[1.3em] font-extrabold" onClick={() => cambiar({ pregunta: x.id })}>
               {x.nombre}
             </button>
           ))}
@@ -178,16 +216,25 @@ function Lecturas({ contenidos, estado, cambiar }: Props) {
       <button className="mono-label self-start !text-[1em] underline" onClick={() => cambiar({ pregunta: undefined })}>
         Todos los productos
       </button>
-      <h2 className="display text-[3.6em]">{p.nombre}</h2>
+      <h2 className="entra display text-[3.6em]">{p.nombre}</h2>
       <div className="flex flex-wrap gap-[2em] text-[1.5em]">
         <p>
-          <strong>{p.vendidos}</strong> vendidos
+          <strong>
+            <Numero valor={p.vendidos} />
+          </strong>{" "}
+          vendidos
         </p>
         <p>
-          <strong>{pesos.format(p.ganancia)}</strong> por unidad
+          <strong>
+            <Cifra texto={pesos.format(p.ganancia)} />
+          </strong>{" "}
+          por unidad
         </p>
         <p>
-          <strong>{pesos.format(total(p))}</strong> en el mes
+          <strong>
+            <Cifra texto={pesos.format(total(p))} />
+          </strong>{" "}
+          en el mes
         </p>
         {!!p.arrastra && (
           <p className="text-impact">
@@ -196,10 +243,12 @@ function Lecturas({ contenidos, estado, cambiar }: Props) {
         )}
       </div>
       <p className="text-[1.5em] text-muted">{p.dato}</p>
-      <p className="bg-ink p-[1em] text-[2em] font-bold leading-snug text-background">{contenidos[`lectura.${p.id}`]?.lectura}</p>
+      <p className="entra bg-ink p-[1em] text-[2em] font-bold leading-snug text-background" style={atraso(700)}>{contenidos[`lectura.${p.id}`]?.lectura}</p>
     </div>
   );
 }
+
+const COLOR_NIVEL = { si: "var(--color-accent)", medio: "#f2c14e", no: "var(--color-tierra)" };
 
 function Negocio({ datos, contenidos }: Props) {
   if (!datos.propio)
@@ -209,20 +258,24 @@ function Negocio({ datos, contenidos }: Props) {
     <div className="flex h-full flex-col gap-[1em] chico:h-auto">
       <p className="text-[1.4em]">Ahora, en el negocio de cada uno. {base} respuestas.</p>
       <div className="grid min-h-0 flex-1 grid-cols-3 gap-[1em] chico:grid-cols-1">
-        {(contenidos.propio.preguntas as PreguntaPropia[]).map((p) => {
+        {(contenidos.propio.preguntas as PreguntaPropia[]).map((p, k) => {
           const r = datos.propio![p.id]!;
           return (
-            <div key={p.id} className="flex flex-col justify-between gap-[1em] border border-dashed border-muted p-[1em]">
+            <div key={p.id} className="entra flex flex-col items-center justify-between gap-[1em] border border-dashed border-muted p-[1em]" style={atraso(k * 200)}>
               <p className="text-[1.3em] font-extrabold leading-snug">{p.texto}</p>
-              <p className="text-center">
-                <span className="display block text-[5em] leading-[1.15]! text-tierra tabular-nums">{porcentaje(r.no, base)}%</span>
-                <span className="text-[1.2em]">respondió que no</span>
-              </p>
-              <div className="flex flex-col gap-[0.4em]">
-                {NIVELES.map((n) => (
-                  <Barra key={n.id} etiqueta={n.nombre} valor={`${porcentaje(r[n.id], base)}%`} ancho={porcentaje(r[n.id], base)} />
-                ))}
-              </div>
+              <Dona
+                partes={NIVELES.map((n) => ({ nombre: n.nombre, valor: r[n.id], color: COLOR_NIVEL[n.id] }))}
+                total={base}
+                className="w-[75%] max-w-[17em]"
+              >
+                <span className="display text-[3.4em] text-tierra tabular-nums">
+                  <Numero valor={porcentaje(r.no, base)} />%
+                </span>
+                <span className="text-[1.1em]">respondió que no</span>
+              </Dona>
+              <Leyenda
+                partes={NIVELES.map((n) => ({ nombre: n.nombre, color: COLOR_NIVEL[n.id], texto: <Cifra texto={`${porcentaje(r[n.id], base)}%`} /> }))}
+              />
             </div>
           );
         })}

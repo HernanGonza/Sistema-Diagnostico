@@ -9,11 +9,11 @@ En producción: <https://diagnostico.tacuara.com.ar>
 
 Se elige al crear el evento y no se puede cambiar.
 
-- **Diagnóstico digital:** cada negocio se busca en Google, responde sobre sus prácticas, calcula cuánto le cuesta
+- **¿Qué tan digital es tu negocio?** (diagnóstico): cada negocio se busca en Google, responde sobre sus prácticas, calcula cuánto le cuesta
   lo que hace a mano y recibe su informe.
-- **Satisfacción de clientes:** la sala responde como clientes de un bar ficticio. Con el mismo QR, el servidor reparte
+- **Qué piensan tus clientes:** la sala responde como clientes de un bar ficticio. Con el mismo QR, el servidor reparte
   los roles (satisfecho, neutral, insatisfecho). Al final, tres preguntas sobre el negocio propio.
-- **Decidir con datos:** cada uno decide sobre la carta del bar viendo solo las ventas. Queda en espera y, cuando se toca
+- **Qué te deja ganancia:** cada uno decide sobre la carta del bar viendo solo las ventas. Queda en espera y, cuando se toca
   "Habilitar segunda ronda" (proyector, guía o guion), se le abre la segunda con más datos y tres preguntas sobre su
   negocio.
 
@@ -48,7 +48,7 @@ En **Contenidos** se elige el tipo de evento y la sección. Los cambios se ven e
 | Preguntas, niveles, textos de resultado y casos del informe individual | Diagnóstico → Preguntas, Niveles, Resultados, Casos |
 | Temas de la guía del curso | Diagnóstico → Guía del curso |
 | El bar, los roles, las preguntas y las acciones sugeridas | Satisfacción → El bar, Roles, Preguntas, Acciones |
-| La carta del bar y la lectura de cada producto | Decidir con datos → El bar, Productos |
+| La carta del bar y la lectura de cada producto | Qué te deja ganancia → El bar, Productos |
 | Preguntas "¿Y en tu negocio?" | Satisfacción y Decidir → Tu negocio |
 | Guion de los capacitadores | cada tipo → Guion |
 | Reporte del municipio: encabezado, títulos, lecturas, frases, interpretaciones, acciones y propuesta por rubro | cada tipo → Reporte |
@@ -71,7 +71,7 @@ Para probar desde el celular en la misma red wifi: `npm run dev -- --host`.
 | `npm run build` | Chequeo de tipos y build a `dist/` |
 | `npm run simular -- prueba 50` | 50 participantes que llegan de a poco (solo eventos de prueba) |
 | `npm run simular -- prueba-clientes 30` | Lo mismo para la encuesta de satisfacción |
-| `npm run simular -- prueba-decidir 30` | Lo mismo para Decidir con datos |
+| `npm run simular -- prueba-decidir 30` | Lo mismo para Qué te deja ganancia |
 | `npm run test:seguridad` | Verifica que con la clave pública no se lee ninguna tabla |
 
 ## Variables de entorno

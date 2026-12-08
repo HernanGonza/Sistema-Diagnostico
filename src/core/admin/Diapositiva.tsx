@@ -1,6 +1,7 @@
 // Diapositivas del proyector y controles para pasarlas. Los tamaños van en "em", como en las vistas.
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
+import { atraso, Cien, Cifra, Dona, Leyenda, Numero } from "../marca/animado";
 import { Bauhaus, palettes, ShapeStrip } from "../marca/bauhaus";
 import { irAPaso, tituloDe, type Paso } from "./charlas";
 import type { Estado } from "./presentacion";
@@ -14,34 +15,64 @@ export function Diapositiva({ paso }: { paso: Paso }) {
       <div className={`aparecer flex h-full flex-col ${portada ? "bg-ink text-background" : ""}`}>
         <div className="flex min-h-0 flex-1 items-center gap-[2em] px-[2.5em] py-[1.5em] chico:flex-col chico:px-4">
           <div className="flex flex-1 flex-col gap-[1em]">
-            <Sobre texto={paso.sobre} />
-            <h1 className="display text-[4.8em] text-balance chico:text-[2.4em]">{paso.titulo}</h1>
-            {paso.texto && <p className="max-w-[24em] text-[1.8em] leading-snug chico:text-[1.2em]">{paso.texto}</p>}
+            <div className="entra">
+              <Sobre texto={paso.sobre} />
+            </div>
+            <h1 className="display text-[4.8em] text-balance chico:text-[2.4em]">
+              {paso.titulo.split(" ").map((palabra, i) => (
+                <Fragment key={i}>
+                  <span className="entra inline-block" style={atraso(150 + i * 90)}>
+                    {palabra}
+                  </span>{" "}
+                </Fragment>
+              ))}
+            </h1>
+            {paso.texto && (
+              <p className="entra max-w-[24em] text-[1.8em] leading-snug chico:text-[1.2em]" style={atraso(700)}>
+                {paso.texto}
+              </p>
+            )}
           </div>
-          <Bauhaus
-            kind={portada ? "diagnose" : "statement"}
-            palette={portada ? palettes.onInk : palettes.onPaper}
-            className="h-[70%] max-h-[24em] w-[24%] shrink-0 chico:h-32 chico:w-32"
-          />
+          <div className="pop h-[70%] max-h-[24em] w-[24%] shrink-0 chico:h-32 chico:w-32" style={atraso(300)}>
+            <Bauhaus kind={portada ? "diagnose" : "statement"} palette={portada ? palettes.onInk : palettes.onPaper} className="flota size-full" />
+          </div>
         </div>
-        {portada && <ShapeStrip />}
+        {portada && (
+          <div className="entra" style={atraso(900)}>
+            <ShapeStrip />
+          </div>
+        )}
       </div>
     );
   }
 
-  if (paso.tipo === "cifra")
+  if (paso.tipo === "cifra") {
+    const valor = Number(paso.cifra.replace("%", "").replace(",", "."));
     return (
       <Marco sobre={paso.sobre} fuente={paso.fuente}>
-        <p className="display text-[11em] text-impact tabular-nums chico:text-[3.5em]">{paso.cifra}</p>
-        <p className="max-w-[22em] text-[2.4em] leading-snug font-bold chico:text-[1.3em]">{paso.texto}</p>
+        <div className="flex items-center justify-between gap-[2em] chico:flex-col chico:items-start">
+          <div className="flex flex-col gap-[1em]">
+            <p className="pop display origin-left text-[11em] text-impact tabular-nums chico:text-[3.5em]">
+              <Cifra texto={paso.cifra} />
+            </p>
+            <p className="entra max-w-[22em] text-[2.4em] leading-snug font-bold chico:text-[1.3em]" style={atraso(600)}>
+              {paso.texto}
+            </p>
+          </div>
+          {paso.grafico === "anillo" && (
+            <Dona partes={[{ nombre: paso.cifra, valor, color: "var(--color-accent)" }]} total={100} grosor={16} className="w-[22em] chico:w-48" />
+          )}
+          {paso.grafico === "cien" && <Cien porcentaje={valor} className="w-[24em] chico:w-48" />}
+        </div>
       </Marco>
     );
+  }
 
   if (paso.tipo === "mito")
     return (
       <Marco sobre={paso.sobre}>
-        <p className="display max-w-[18em] text-[3.4em] text-muted chico:text-[1.8em]">{paso.mito}</p>
-        <div className="bg-ink px-[1.5em] py-[1.2em] text-background">
+        <p className="entra display max-w-[18em] text-[3.4em] text-muted chico:text-[1.8em]">{paso.mito}</p>
+        <div className="entra bg-ink px-[1.5em] py-[1.2em] text-background" style={atraso(900)}>
           <p className="mono-label !text-[1em] text-accent">En realidad</p>
           <p className="mt-[0.3em] max-w-[28em] text-[2em] leading-snug font-bold chico:text-[1.2em]">{paso.realidad}</p>
         </div>
@@ -53,8 +84,10 @@ export function Diapositiva({ paso }: { paso: Paso }) {
       <Marco sobre={paso.sobre} titulo={paso.titulo} fuente={paso.fuente}>
         <ol className="flex flex-col gap-[0.5em]">
           {paso.puntos.map((t, i) => (
-            <li key={t} className="dashed-b flex items-baseline gap-[1em] pb-[0.5em]">
-              <span className="display text-[2.4em] text-impact chico:text-[1.4em]">{i + 1}</span>
+            <li key={t} className="entra dashed-b flex items-baseline gap-[1em] pb-[0.5em]" style={atraso(250 + i * 350)}>
+              <span className="pop display text-[2.4em] text-impact chico:text-[1.4em]" style={atraso(400 + i * 350)}>
+                {i + 1}
+              </span>
               <span className="text-[2.1em] leading-snug font-bold chico:text-[1.15em]">{t}</span>
             </li>
           ))}
@@ -70,8 +103,10 @@ export function Diapositiva({ paso }: { paso: Paso }) {
           style={{ gridTemplateColumns: `repeat(${paso.tarjetas.length}, minmax(0, 1fr))` }}
         >
           {paso.tarjetas.map((t, i) => (
-            <div key={t.titulo} className="flex flex-col gap-[0.8em] border border-ink p-[1.2em]">
-              <span className={`block size-[2.4em] ${["bg-accent", "bg-tierra", "bg-ink", "bg-impact"][i % 4]} ${i % 2 ? "rounded-full" : ""}`} aria-hidden="true" />
+            <div key={t.titulo} className="entra flex flex-col gap-[0.8em] border border-ink p-[1.2em]" style={atraso(250 + i * 300)}>
+              <span className="pop block size-[2.4em]" style={atraso(500 + i * 300)} aria-hidden="true">
+                <span className={`flota block size-full ${["bg-accent", "bg-tierra", "bg-ink", "bg-impact"][i % 4]} ${i % 2 ? "rounded-full" : ""}`} />
+              </span>
               <h2 className="display text-[1.9em] chico:text-[1.3em]">{t.titulo}</h2>
               <p className="text-[1.5em] leading-snug chico:text-[1em]">{t.texto}</p>
             </div>
@@ -80,24 +115,97 @@ export function Diapositiva({ paso }: { paso: Paso }) {
       </Marco>
     );
 
-  const maximo = Math.max(...paso.barras.map((b) => b[1]));
   return (
     <Marco sobre={paso.sobre} titulo={paso.titulo}>
-      <div className="flex flex-col gap-[1em]">
-        {paso.barras.map(([nombre, valor, texto]) => (
-          <div key={nombre}>
-            <p className="flex justify-between gap-4 text-[1.6em] font-bold chico:text-[1em]">
-              <span>{nombre}</span>
-              <span className="tabular-nums">{texto}</span>
-            </p>
-            <div className="h-[2em] bg-warm">
-              <div className="h-full bg-accent" style={{ width: `${(valor / maximo) * 100}%` }} />
+      {paso.tipo === "notas" && <Notas grupos={paso.grupos} />}
+
+      {paso.tipo === "dona" && (
+        <div className="flex items-center justify-center gap-[3em] chico:flex-col">
+          <Dona
+            partes={paso.partes.map(([nombre, valor], i) => ({ nombre, valor, color: DOS[i]! }))}
+            grosor={20}
+            className="w-[22em] chico:w-56"
+          >
+            <span className="display text-[3.6em] tabular-nums chico:text-[2em]">
+              <Cifra texto={paso.centro[0]} />
+            </span>
+            <span className="text-[1.4em] chico:text-[1em]">{paso.centro[1]}</span>
+          </Dona>
+          <div className="text-[2.2em] chico:text-[1.2em]">
+            <Leyenda partes={paso.partes.map(([nombre, , texto], i) => ({ nombre, color: DOS[i]!, texto: <Cifra texto={texto} /> }))} />
+          </div>
+        </div>
+      )}
+
+      {paso.tipo === "columnas" && (
+        <div className="flex min-h-0 flex-1 items-stretch justify-center gap-[3em] chico:min-h-[18em] chico:gap-4">
+          {paso.columnas.map(([nombre, cuesta, queda], i) => (
+            <div key={nombre} className="flex w-[14em] flex-col gap-[0.5em] text-center chico:w-32">
+              <div className="flex min-h-0 flex-1 flex-col justify-end">
+                {[
+                  ["Queda", queda],
+                  ["Cuesta", cuesta],
+                ].map(([que, valor], j) => (
+                  <div
+                    key={que}
+                    className="crece-y flex items-center justify-center overflow-hidden"
+                    style={{ height: `${(Number(valor) / (cuesta + queda)) * 100}%`, background: DOS[1 - j], color: j ? "#fff" : "#14170f", ...atraso(300 + i * 900 + (1 - j) * 350) }}
+                  >
+                    <span className="text-[1.5em] font-extrabold tabular-nums chico:text-[1em]">
+                      {que} $<Numero valor={Number(valor)} />
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <p className="text-[1.6em] font-bold chico:text-[1em]">{nombre}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {paso.texto && (
+        <p className="entra max-w-[30em] text-[1.8em] leading-snug chico:text-[1.1em]" style={atraso(1800)}>
+          {paso.texto}
+        </p>
+      )}
+    </Marco>
+  );
+}
+
+/** Colores de "cuesta" y "queda". */
+const DOS = ["var(--color-tierra)", "var(--color-accent)"];
+
+const NOTA = ["bg-tierra text-white", "bg-tierra text-white", "bg-warm", "bg-accent text-[#14170f]", "bg-accent text-[#14170f]"];
+
+/** Una ficha por cliente con la nota que puso, y el promedio de cada grupo. */
+function Notas({ grupos }: { grupos: { nombre: string; notas: number[] }[] }) {
+  return (
+    <div className="flex flex-col gap-[1.6em]">
+      {grupos.map((g, j) => (
+        <div key={g.nombre} className="flex items-center gap-[2em] chico:flex-col chico:items-start chico:gap-2">
+          <div className="flex flex-1 flex-col gap-[0.6em]">
+            <p className="text-[1.7em] font-bold chico:text-[1em]">{g.nombre}</p>
+            <div className="flex flex-wrap gap-[0.7em]">
+              {g.notas.map((n, i) => (
+                <span
+                  key={i}
+                  className={`pop flex size-[4em] items-center justify-center rounded-full font-extrabold chico:size-[2em] ${NOTA[n - 1]}`}
+                  style={atraso(200 + j * 800 + i * 70)}
+                >
+                  <span className="text-[1.6em] chico:text-[1em]">{n}</span>
+                </span>
+              ))}
             </div>
           </div>
-        ))}
-      </div>
-      {paso.texto && <p className="max-w-[30em] text-[1.8em] leading-snug chico:text-[1.1em]">{paso.texto}</p>}
-    </Marco>
+          <p className="entra text-center" style={atraso(1100 + j * 800)}>
+            <span className="display block text-[5em] tabular-nums chico:text-[2em]">
+              <Numero valor={g.notas.reduce((a, b) => a + b, 0) / g.notas.length} />
+            </span>
+            <span className="text-[1.2em]">promedio</span>
+          </p>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -108,8 +216,14 @@ function Sobre({ texto }: { texto: string }) {
 function Marco({ sobre, titulo, fuente, children }: { sobre: string; titulo?: string; fuente?: string; children: ReactNode }) {
   return (
     <div className="aparecer flex h-full flex-col gap-[1.2em] px-[2.5em] py-[1em] chico:h-auto chico:px-1">
-      <Sobre texto={sobre} />
-      {titulo && <h1 className="display text-[3.4em] text-balance chico:text-[1.8em]">{titulo}</h1>}
+      <div className="entra">
+        <Sobre texto={sobre} />
+      </div>
+      {titulo && (
+        <h1 className="entra display text-[3.4em] text-balance chico:text-[1.8em]" style={atraso(100)}>
+          {titulo}
+        </h1>
+      )}
       <div className="flex min-h-0 flex-1 flex-col justify-center gap-[1.4em]">{children}</div>
       {fuente && <p className="dashed-t pt-[0.5em] text-[1em] text-muted">Fuente: {fuente}</p>}
     </div>

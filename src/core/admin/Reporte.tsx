@@ -53,7 +53,7 @@ export function Reporte() {
     if (!datos) return;
     const antes = document.title;
     const { evento } = datos;
-    document.title = ["Reporte Tacuara", paneles[evento.actividad]?.nombre, evento.localidad ?? evento.nombre, evento.fecha]
+    document.title = ["Reporte Tacuara", paneles[evento.actividad]?.nombre.replace(/[¿?]/g, ""), evento.localidad ?? evento.nombre, evento.fecha]
       .filter(Boolean)
       .join(" - ");
     return () => {

@@ -7,9 +7,12 @@ export type Diapo =
   | { tipo: "frase"; sobre: string; titulo: string; texto?: string }
   | { tipo: "lista"; sobre: string; titulo: string; puntos: string[]; fuente?: string }
   | { tipo: "tarjetas"; sobre: string; titulo: string; tarjetas: { titulo: string; texto: string }[]; fuente?: string }
-  | { tipo: "cifra"; sobre: string; cifra: string; texto: string; fuente: string }
+  | { tipo: "cifra"; sobre: string; cifra: string; texto: string; fuente: string; grafico?: "anillo" | "cien" }
   | { tipo: "mito"; sobre: string; mito: string; realidad: string }
-  | { tipo: "barras"; sobre: string; titulo: string; barras: [string, number, string][]; texto?: string };
+  | { tipo: "notas"; sobre: string; titulo: string; grupos: { nombre: string; notas: number[] }[]; texto?: string }
+  | { tipo: "dona"; sobre: string; titulo: string; centro: [string, string]; partes: [string, number, string][]; texto?: string }
+  // Cada columna: nombre, lo que cuesta y lo que queda.
+  | { tipo: "columnas"; sobre: string; titulo: string; columnas: [string, number, number][]; texto?: string };
 
 export type Paso = { id?: string; nota: string[] } & (Diapo | { tipo: "vista"; vista: string; titulo: string });
 
@@ -35,9 +38,9 @@ const diagnostico: Paso[] = [
   {
     id: "inicio",
     tipo: "portada",
-    sobre: "Diagnóstico digital",
-    titulo: "¿En qué punto está tu negocio?",
-    texto: "Hoy trabajamos con los datos de los negocios que están en esta sala.",
+    sobre: "Capacitación",
+    titulo: "¿Qué tan digital es tu negocio?",
+    texto: "Si te encuentran, cómo cobrás y cuánto perdés haciendo todo a mano.",
     nota: [
       "Agradecer y presentarse en dos frases cada uno.",
       "Contar el recorrido: unas ideas, después responden, miramos juntos qué salió y cerramos con un paso concreto.",
@@ -76,6 +79,7 @@ const diagnostico: Paso[] = [
     tipo: "cifra",
     sobre: "El cliente ya está conectado",
     cifra: "85,6%",
+    grafico: "anillo",
     texto: "de los hogares de Misiones tiene celular con internet.",
     fuente: "INDEC, Censo 2022, resultados definitivos. Con internet en la vivienda: 61,4% de los hogares.",
     nota: [
@@ -87,6 +91,7 @@ const diagnostico: Paso[] = [
     tipo: "cifra",
     sobre: "Antes de ir al local",
     cifra: "85%",
+    grafico: "cien",
     texto: "buscó información en internet antes de comprar en una tienda física.",
     fuente: "CACE, Estudio Anual de Comercio Electrónico 2025. Encuesta a personas que compran por internet.",
     nota: [
@@ -304,9 +309,9 @@ const satisfaccion: Paso[] = [
   {
     id: "inicio",
     tipo: "portada",
-    sobre: "Conocer al cliente con datos",
-    titulo: "¿Qué piensan tus clientes?",
-    texto: "Hoy todos van a ser clientes del mismo bar.",
+    sobre: "Capacitación",
+    titulo: "Qué piensan tus clientes",
+    texto: "Por qué alguien deja de volver sin quejarse.",
     nota: ["Agradecer y presentarse.", "Pregunta a mano alzada: ¿quién sabe por qué dejó de volver su último cliente perdido?"],
   },
   {
@@ -361,6 +366,7 @@ const satisfaccion: Paso[] = [
     tipo: "cifra",
     sobre: "Las reseñas se leen",
     cifra: "97%",
+    grafico: "anillo",
     texto: "de los consumidores consultados lee reseñas de negocios locales.",
     fuente: "BrightLocal, Local Consumer Review Survey 2026: encuesta en Estados Unidos.",
     nota: [
@@ -399,13 +405,12 @@ const satisfaccion: Paso[] = [
   },
   {
     id: "promedio-idea",
-    tipo: "barras",
+    tipo: "notas",
     sobre: "Un ejemplo",
     titulo: "Dos bares con el mismo promedio",
-    barras: [
-      ["Bar A: todos ponen 3", 3, "3"],
-      ["Bar B: la mitad pone 5", 5, "5"],
-      ["Bar B: la otra mitad pone 1", 1, "1"],
+    grupos: [
+      { nombre: "Bar A: todos ponen 3", notas: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3] },
+      { nombre: "Bar B: la mitad 5, la mitad 1", notas: [5, 5, 5, 5, 5, 1, 1, 1, 1, 1] },
     ],
     texto: "Los dos promedian 3. En uno nadie se entusiasma; en el otro, la mitad no vuelve.",
     nota: ["Es un ejemplo inventado para explicar.", "El promedio resume; el detalle avisa."],
@@ -481,9 +486,9 @@ const decidir: Paso[] = [
   {
     id: "inicio",
     tipo: "portada",
-    sobre: "Decidir con datos",
-    titulo: "¿Con qué decidís?",
-    texto: "Por un rato, el bar es de ustedes.",
+    sobre: "Capacitación",
+    titulo: "Qué te deja ganancia",
+    texto: "Lo que más vendés no siempre es lo que más te deja.",
     nota: [
       "Todos los días deciden qué comprar, qué ofrecer y qué dejar de lado.",
       "A mano alzada: ¿quién decide de memoria? La experiencia vale; hoy sumamos números.",
@@ -554,11 +559,11 @@ const decidir: Paso[] = [
   corte("Piensen cuál es el producto o servicio que creen que más les deja."),
   {
     id: "ganancia",
-    tipo: "barras",
+    tipo: "dona",
     sobre: "La cuenta que importa",
     titulo: "Precio menos lo que cuesta venderlo",
-    barras: [
-      ["Se vende a", 1000, "$1.000"],
+    centro: ["$1.000", "se vende a"],
+    partes: [
       ["Cuesta", 600, "$600"],
       ["Queda", 400, "$400"],
     ],
@@ -569,12 +574,12 @@ const decidir: Paso[] = [
     ],
   },
   {
-    tipo: "barras",
+    tipo: "columnas",
     sobre: "Cuando suben los costos",
     titulo: "Si no se actualiza el precio",
-    barras: [
-      ["Antes quedaba", 400, "$400"],
-      ["El costo sube 20%: queda", 280, "$280"],
+    columnas: [
+      ["Antes", 600, 400],
+      ["El costo sube 20%", 720, 280],
     ],
     texto: "El costo subió 20% y la ganancia bajó 30%, vendiendo lo mismo.",
     nota: [

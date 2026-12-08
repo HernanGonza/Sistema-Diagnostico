@@ -5,7 +5,7 @@ import { guardar, leer, uuid } from "../../core/almacen";
 import { ErrorApi, rpc } from "../../core/api";
 import { Bauhaus, palettes } from "../../core/marca/bauhaus";
 import { Barra, Campo, MensajeError } from "../../core/marca/campos";
-import { Aviso, Cargando, Pagina } from "../../core/marca/Pagina";
+import { Aviso, Cargando, MasInformacion, Pagina } from "../../core/marca/Pagina";
 import type { Evento } from "../registro";
 import { BUSQUEDA_VACIA, busquedaCompleta, PasoBusqueda, type Busqueda, type TextosBusqueda } from "./PasoBusqueda";
 
@@ -130,13 +130,14 @@ export default function Formulario({ evento }: { evento: Evento }) {
 
   if (paso === 0)
     return (
-      <Pagina etiqueta="Diagnóstico digital">
+      <Pagina etiqueta="Capacitación">
         <div className="flex flex-1 flex-col justify-center gap-6 px-5 py-8">
           <Bauhaus kind="diagnose" palette={palettes.onPaper} className="w-36" />
           <p className="mono-label text-ink/70">{evento.nombre}</p>
           <h1 className="display text-[clamp(2.2rem,12.5vw,3.6rem)]">
             ¿Qué tan digital es <span className="text-impact">tu negocio?</span>
           </h1>
+          <p className="text-xl leading-snug font-extrabold">Si te encuentran, cómo cobrás y cuánto perdés haciendo todo a mano.</p>
           <p className="text-lg leading-snug">{contenido.textos.bienvenida}</p>
           <p className="mono-label">
             6 minutos · {preguntas.length + contenido.calculadora.length} preguntas
@@ -263,6 +264,7 @@ export default function Formulario({ evento }: { evento: Evento }) {
                 {contenido.textos.consentimiento}
               </label>
               <MensajeError texto={errores.consentimiento} />
+              <MasInformacion />
             </div>
           </div>
           <Barra>

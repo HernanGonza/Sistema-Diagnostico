@@ -37,6 +37,15 @@ export function Pagina({ children, etiqueta, pie = false }: { children: ReactNod
   );
 }
 
+/** Enlace bajo el consentimiento; abre aparte para no perder el formulario. */
+export function MasInformacion() {
+  return (
+    <a href="/privacidad" target="_blank" rel="noopener" className="ml-9 inline-block py-2 text-sm underline">
+      Más información sobre tus datos
+    </a>
+  );
+}
+
 export function Aviso({ titulo, texto, children }: { titulo: string; texto?: string; children?: ReactNode }) {
   return (
     <Pagina>

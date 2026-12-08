@@ -6,7 +6,7 @@ import { guardar, leer, uuid } from "../../core/almacen";
 import { ErrorApi, rpc } from "../../core/api";
 import { Bauhaus, palettes } from "../../core/marca/bauhaus";
 import { Barra, Campo, CampoRubro, MensajeError } from "../../core/marca/campos";
-import { Aviso, Cargando, Pagina } from "../../core/marca/Pagina";
+import { Aviso, Cargando, MasInformacion, Pagina } from "../../core/marca/Pagina";
 import type { Nivel, Propio } from "../decidir/estadisticas";
 import { PasoPropio } from "../decidir/PasoPropio";
 import type { Evento } from "../registro";
@@ -90,6 +90,10 @@ export default function Formulario({ evento }: { evento: Evento }) {
         <div className="flex flex-1 flex-col justify-center gap-6 px-5 py-8">
           <Bauhaus kind="listen" palette={palettes.onPaper} className="w-36" />
           <p className="mono-label text-ink/70">{evento.nombre}</p>
+          <p className="text-xl leading-tight font-extrabold">
+            Qué piensan tus clientes
+            <span className="mt-1 block text-base font-normal">Por qué alguien deja de volver sin quejarse.</span>
+          </p>
           <h1 className="display text-[clamp(2.2rem,12.5vw,3.6rem)]">
             Hoy sos cliente de <span className="text-impact">{contenido.negocio.nombre}</span>
           </h1>
@@ -180,6 +184,7 @@ export default function Formulario({ evento }: { evento: Evento }) {
                 {contenido.textos.consentimiento}
               </label>
               <MensajeError texto={errores.consentimiento} />
+              <MasInformacion />
             </div>
           </div>
           <Barra>

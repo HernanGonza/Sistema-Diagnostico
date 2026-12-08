@@ -5,6 +5,7 @@ import { BrowserRouter, Route, Routes } from "react-router";
 import { Aviso, Cargando } from "./core/marca/Pagina";
 import { Informe } from "./core/paginas/Informe";
 import { Participar } from "./core/paginas/Participar";
+import { Privacidad } from "./core/paginas/Privacidad";
 import "./styles.css";
 
 // El panel (y supabase-js) solo se descarga al entrar a /admin.
@@ -16,6 +17,7 @@ createRoot(document.getElementById("root")!).render(
       <Routes>
         <Route path="/e/:slug" element={<Participar />} />
         <Route path="/r/:token" element={<Informe />} />
+        <Route path="/privacidad" element={<Privacidad />} />
         <Route
           path="/admin/*"
           element={
