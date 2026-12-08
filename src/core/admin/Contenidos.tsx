@@ -12,7 +12,7 @@ import { leerContenidos, supabase, type Opcion } from "./supabase";
 
 const SECCIONES: Record<string, string[]> = {
   diagnostico: ["Búsqueda", "Preguntas", "Niveles", "Resultados", "Casos", "Guía del curso", "Generales", "Guion", "Reporte"],
-  satisfaccion: ["El bar", "Roles", "Preguntas", "Tu negocio", "Acciones", "Guion", "Reporte"],
+  satisfaccion: ["El bar", "Roles", "Preguntas", "Tu negocio", "Qué preguntarse", "Guion", "Reporte"],
   decidir: ["El bar", "Productos", "Tu negocio", "Guion", "Reporte"],
 };
 
@@ -360,7 +360,7 @@ function Satisfaccion({ seccion, c, guardar }: { seccion: string; c: Contenidos;
             <>
               <Texto etiqueta="Idea clave" largo valor={v.idea} cambiar={(x) => poner({ ...v, idea: x })} />
               {v.acciones.map((t, i) => (
-                <Texto key={i} etiqueta={`Acción ${i + 1}`} largo valor={t} cambiar={(x) => poner({ ...v, acciones: con(v.acciones, i, x) })} />
+                <Texto key={i} etiqueta={i ? `Pregunta ${i}` : "Qué se pierde"} largo valor={t} cambiar={(x) => poner({ ...v, acciones: con(v.acciones, i, x) })} />
               ))}
               <Texto etiqueta="Pregunta para la sala" largo valor={v.pregunta} cambiar={(x) => poner({ ...v, pregunta: x })} />
             </>
@@ -469,7 +469,7 @@ const SOLO: Record<string, string[]> = {
 const GRUPOS: [string, string][] = [
   ["nombres", "Nombre de cada práctica"],
   ["significa", "Qué implica que falte"],
-  ["cortas", "Qué hacer, en pocas palabras (plan por rubro)"],
+  ["cortas", "Qué conviene lograr, en pocas palabras (plan por rubro)"],
   ["acciones", "Acciones del plan de trabajo"],
   ["rubros", "Propuesta para cada rubro"],
 ];

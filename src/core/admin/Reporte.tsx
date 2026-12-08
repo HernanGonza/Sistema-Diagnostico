@@ -27,6 +27,7 @@ export function Reporte() {
   const [aviso, setAviso] = useState("");
   const [conPlan, setConPlan] = useState(true);
   const [conValoracion, setConValoracion] = useState(true);
+  const [resumido, setResumido] = useState(false);
   const [zoom, setZoom] = useState(escala);
 
   const cargar = useCallback(async () => {
@@ -74,7 +75,7 @@ export function Reporte() {
     ...extras(datos, contenidos, delDiagnostico),
     respuestas: String(participacion.respuestas),
   };
-  const contexto = { datos, c: contenidos, d: delDiagnostico, valores, conPlan };
+  const contexto = { datos, c: contenidos, d: delDiagnostico, valores, conPlan: conPlan || resumido };
   const fecha = evento.fecha?.split("-").reverse().join("/");
 
   const filasSala: [string, React.ReactNode][] = [];
@@ -100,7 +101,13 @@ export function Reporte() {
     ? [{ id: "nota", partes: [<p className="r-lectura" style={{ whiteSpace: "pre-line", marginTop: 0 }}>{nota.trim()}</p>] }]
     : [];
   let cuerpo = stats.suficiente ? apartados(contexto) : [];
-  if (cuerpo.length) cuerpo = [cuerpo[0]!, sala, ...cuerpo.slice(1), ...observaciones, ...anexo(contexto)];
+  if (cuerpo.length) {
+    // La primera sección es el resumen: ahí se aclara a quiénes describe.
+    cuerpo[0] = { ...cuerpo[0]!, partes: [...cuerpo[0]!.partes, <p className="r-lectura">{frase(marca, "representa")}</p>] };
+    cuerpo = resumido
+      ? cuerpo.filter((a) => a.id === "resumen" || a.id === "plan")
+      : [cuerpo[0]!, sala, ...cuerpo.slice(1), ...observaciones, ...anexo(contexto)];
+  }
 
   // Al final de todo, cuándo conviene volver a medir: 12 meses después del evento (o de hoy, si no tiene fecha).
   const medicion = evento.fecha ? new Date(`${evento.fecha}T12:00:00`) : new Date();
@@ -202,7 +209,11 @@ export function Reporte() {
           <p className="text-sm font-semibold text-error">Hay {participacion.registrados} registrados: revisá la cantidad de presentes.</p>
         )}
         <label className="flex items-center gap-2">
-          <input type="checkbox" className="size-5" checked={conPlan} onChange={(e) => setConPlan(e.target.checked)} />
+          <input type="checkbox" className="size-5" checked={resumido} onChange={(e) => setResumido(e.target.checked)} />
+          Versión resumida: portada, resumen y plan de trabajo
+        </label>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" className="size-5" checked={conPlan || resumido} disabled={resumido} onChange={(e) => setConPlan(e.target.checked)} />
           Incluir el plan por rubro y el plan de trabajo
         </label>
         {!valoracion && (

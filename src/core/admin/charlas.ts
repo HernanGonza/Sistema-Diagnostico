@@ -40,6 +40,15 @@ const corte = (texto: string): Paso => ({
   nota: ["Conversar de a uno: escuchar, sin ofrecer nada.", "Anotar quién contó un problema concreto."],
 });
 
+const unaSolaCosa: Paso = {
+  id: "decision",
+  tipo: "lista",
+  sobre: "Antes de irse",
+  titulo: "Una sola cosa, este mes",
+  puntos: ["¿Qué voy a cambiar?", "¿Quién lo va a hacer?", "¿Para cuándo?"],
+  nota: ["Dar unos minutos para escribir. Sin responsable y fecha, todavía es un deseo.", "No corregir ni resolver: cómo hacerlo queda para cada uno."],
+};
+
 const diagnostico: Paso[] = [
   {
     id: "inicio",
@@ -463,8 +472,8 @@ const satisfaccion: Paso[] = [
     id: "acciones",
     tipo: "vista",
     vista: "acciones",
-    titulo: "Qué hacer con lo peor",
-    nota: ["Antes de mostrar las ideas: ¿qué harían ustedes?", "Marcar las que no cuestan dinero y quién sería responsable."],
+    titulo: "Qué se pierde con lo peor",
+    nota: ["Antes de mostrarlo: ¿qué se pierde ese bar por esto?", "Escuchar sin proponer soluciones."],
   },
   {
     id: "negocio",
@@ -477,6 +486,7 @@ const satisfaccion: Paso[] = [
       "Hoy salió rápido porque ya estaba preparado: las preguntas, a quién y qué mirar. Ahí está la parte difícil.",
     ],
   },
+  unaSolaCosa,
   {
     id: "cierre",
     tipo: "frase",
@@ -629,6 +639,7 @@ const decidir: Paso[] = [
       "Verlo así, todos los meses, es la parte difícil. No explicar cómo armar un tablero.",
     ],
   },
+  unaSolaCosa,
   {
     id: "cierre",
     tipo: "frase",

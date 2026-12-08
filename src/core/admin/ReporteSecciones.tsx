@@ -1,4 +1,4 @@
-// Contenido del reporte para el municipio. Interpreta lo que pasa en los negocios reales y dice qué hacer, por rubro.
+// Contenido del reporte para el municipio. Interpreta lo que pasa en los negocios reales y dice qué conviene trabajar, por rubro, sin el procedimiento.
 // Las respuestas sobre el caso de práctica no se muestran. Los números llegan agregados desde la base.
 import type { ReactNode } from "react";
 
@@ -298,7 +298,7 @@ function mapa(x: Contexto): Apartado[] {
   ];
 }
 
-/** Una ficha por rubro: cómo está, qué le falta y qué hacer. */
+/** Una ficha por rubro: cómo está, qué le falta y qué conviene lograr. */
 function planPorRubro(x: Contexto): Apartado[] {
   const { c, valores, datos } = x;
   const grupos = datos.extra.por_rubro ?? [];
@@ -322,7 +322,7 @@ function planPorRubro(x: Contexto): Apartado[] {
             <Tabla
               texto={[2]}
               numeros
-              columnas={["Qué le falta", "No lo tiene", "Qué hacer"]}
+              columnas={["Qué le falta", "No lo tiene", "Qué conviene lograr"]}
               filas={faltas(g.temas)
                 .filter((f) => f.faltan > 0)
                 .slice(0, 3)

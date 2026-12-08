@@ -53,7 +53,7 @@ export function Temario({ datos, contenidos, estado, cambiar }: PropsVista<Estad
                 Ver resultado
               </button>
               <button className="btn-solid flex-1 !text-sm" onClick={() => cambiar({ vista: "acciones", pregunta: t.id })}>
-                Ver acciones
+                Ver preguntas
               </button>
               <button
                 className="btn-dashed !text-sm"

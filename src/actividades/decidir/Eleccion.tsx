@@ -48,6 +48,7 @@ export function Carta({
       <div className="flex flex-1 flex-col gap-4 px-5 py-6">
         <p className="text-lg leading-snug font-bold">{consigna}</p>
         <p className="text-sm text-muted">Elegí 2 que no pueden faltar, 2 para promocionar y 1 para sacar de la carta.</p>
+        {conDatos && <p className="text-sm text-muted">La ganancia es el precio menos lo que cuesta venderlo. Todavía no descuenta alquiler, luz ni sueldos.</p>}
         <ul className="flex flex-col gap-3">
           {productos.map((p) => {
             const previa = CATEGORIAS.find((c) => antes?.[c.id].includes(p.id));

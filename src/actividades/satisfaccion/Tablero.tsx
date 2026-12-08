@@ -293,5 +293,5 @@ export const VISTAS = [
   { id: "aspectos", nombre: "Por aspecto", Vista: Aspectos },
   { id: "clientes", nombre: "Tipos de cliente", Vista: PorCliente },
   { id: "comentarios", nombre: "Comentarios", Vista: Comentarios },
-  { id: "acciones", nombre: "Qué hacer", Vista: Acciones },
+  { id: "acciones", nombre: "Qué se pierde", Vista: Acciones },
 ];

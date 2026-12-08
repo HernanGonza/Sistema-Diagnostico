@@ -191,6 +191,7 @@ function Numeros({ contenidos }: Props) {
           </span>
         </div>
       ))}
+      <p className="text-[0.8em] text-muted">Ganancia: precio menos lo que cuesta venderlo. Todavía no descuenta alquiler, luz ni sueldos.</p>
     </div>
   );
 }
