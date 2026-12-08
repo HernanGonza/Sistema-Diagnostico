@@ -261,13 +261,6 @@ const diagnostico: Paso[] = [
     nota: ["Seguir el orden de la Guía. Si hay debate, quedarse en un tema y hacerlo bien."],
   },
   {
-    id: "quienes",
-    tipo: "vista",
-    vista: "quienes",
-    titulo: "Quiénes están (si hay tiempo)",
-    nota: ["No es una competencia. No nombrar negocios."],
-  },
-  {
     id: "costo",
     tipo: "vista",
     vista: "costo",
