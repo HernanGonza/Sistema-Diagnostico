@@ -46,6 +46,7 @@ export const FRASES_REPORTE: Record<string, [string, string]> = {
   nivel_alto: ["Índice del negocio propio: nivel más alto", "Encaminados"],
   otros_rubros: ["Nombre del grupo de rubros chicos", "Otros rubros"],
   valoracion: ["Portada: valoración de la jornada ({valoracion}, {cuantos}; con 5 o más)", "{cuantos} participantes valoraron la jornada con {valoracion} sobre 5."],
+  indice_titulo: ["Portada: título de la lista de secciones", "En este reporte"],
   proxima: ["Cierre del reporte ({proxima}: mes y año, 12 meses después del evento)", "Próxima medición sugerida: {proxima}."],
 };
 

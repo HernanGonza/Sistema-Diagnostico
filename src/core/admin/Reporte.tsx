@@ -6,7 +6,7 @@ import { Link, useParams } from "react-router";
 import "./reporte.css";
 import { porcentaje } from "../../actividades/diagnostico/estadisticas";
 import { paneles } from "./panel";
-import { Encabezado, Paginas, type Seccion } from "./ReporteMarco";
+import { Encabezado, Indice, Paginas, type Seccion } from "./ReporteMarco";
 import { Cifras, Lectura, Tabla, Titulo } from "./ReportePiezas";
 import { anexo, apartados, cifrasPortada, extras, type Datos } from "./ReporteSecciones";
 import { completar, frase, SECCIONES_REPORTE } from "./ReporteTextos";
@@ -114,6 +114,8 @@ export function Reporte() {
       partes: [...ultima.partes, <p className="r-lectura" style={{ fontWeight: 600 }}>{frase(marca, "proxima", { proxima })}</p>],
     };
 
+  const titulos = cuerpo.map((a) => ({ id: a.id, titulo: completar(marca.titulos?.[a.id]?.trim() || SECCIONES_REPORTE[a.id]![1], valores) }));
+
   const secciones: Seccion[] = [
     {
       id: "portada",
@@ -132,6 +134,7 @@ export function Reporte() {
           {!stats.suficiente && (
             <p className="r-lectura">{frase(marca, "sin_respuestas")}</p>
           )}
+          {titulos.length > 0 && <Indice titulo={frase(marca, "indice_titulo")} items={titulos} />}
         </>,
       ],
     },
@@ -145,7 +148,7 @@ export function Reporte() {
             <Titulo
               numero={i + 1}
               etiqueta={marca.etiquetas?.[a.id]?.trim() || SECCIONES_REPORTE[a.id]![0]}
-              titulo={completar(marca.titulos?.[a.id]?.trim() || SECCIONES_REPORTE[a.id]![1], valores)}
+              titulo={titulos[i]!.titulo}
             />
             {p}
           </>
@@ -202,6 +205,11 @@ export function Reporte() {
           <input type="checkbox" className="size-5" checked={conPlan} onChange={(e) => setConPlan(e.target.checked)} />
           Incluir el plan por rubro y el plan de trabajo
         </label>
+        {!valoracion && (
+          <p className="text-sm text-muted">
+            Valoración de la jornada: respondieron {jornada.respuestas}. Se muestra en el reporte desde 5 respuestas.
+          </p>
+        )}
         {valoracion && (
           <label className="flex items-center gap-2">
             <input type="checkbox" className="size-5" checked={conValoracion} onChange={(e) => setConValoracion(e.target.checked)} />

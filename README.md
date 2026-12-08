@@ -3,7 +3,7 @@
 Actividades interactivas para cursos presenciales: los asistentes escanean un QR y responden desde el celular, la sala ve
 los resultados en la pantalla y, al terminar, se genera un reporte para el municipio.
 
-En producción: <https://diagnostico.tacuara.com.ar>
+En producción: <https://capacitaciones.tacuara.com.ar>
 
 ## Tipos de evento
 

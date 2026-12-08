@@ -1,5 +1,5 @@
 // Marco del reporte: encabezado de portada, banda, pie y reparto del contenido en páginas A4.
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 const FONDOS = ["#1b2a10", "#639922", "#cfe3b0", "#27500A", "#FAEEDA", "#D85A30", "#639922", "#1b2a10"];
 const CLAROS = ["#cfe3b0", "#FAEEDA"];
@@ -75,7 +75,28 @@ function Pie({ numero, total }: { numero: number; total: number }) {
   );
 }
 
-/** Una sección va entera en una página. Solo si no entra en una hoja sola, se separa entre sus partes. */
+/** En qué página empieza cada sección: se sabe recién al repartirlas. */
+const PaginaDe = createContext<Record<string, number>>({});
+
+export function Indice({ titulo, items }: { titulo: string; items: { id: string; titulo: string }[] }) {
+  const paginas = useContext(PaginaDe);
+  return (
+    <div className="r-indice">
+      <p className="r-sub">{titulo}</p>
+      <ol>
+        {items.map((s, i) => (
+          <li key={s.id}>
+            <b>{String(i + 1).padStart(2, "0")}</b>
+            <span>{s.titulo}</span>
+            <em>{paginas[s.id]}</em>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/** Cada sección empieza en una hoja propia. Si no entra en una, sigue en la siguiente, separada entre sus partes. */
 export type Seccion = { id: string; partes: ReactNode[] };
 
 const MM = 96 / 25.4;
@@ -104,21 +125,22 @@ export function Paginas({ encabezado, banda, secciones }: { encabezado: ReactNod
       usado = 0;
     };
     let i = 0;
-    for (const s of secciones) {
-      const indices = s.partes.map(() => i++);
-      const alto = indices.reduce((a, n) => a + altos[n]!, 0);
-      if (alto > libre() && alto <= RESTO && (usado || nuevas.length === 1)) saltar();
-      for (const n of indices) {
-        if (altos[n]! > libre() && (usado || nuevas.length === 1)) saltar();
-        nuevas[nuevas.length - 1]!.push(n);
-        usado += altos[n]!;
+    secciones.forEach((s, n) => {
+      if (n) saltar();
+      for (let p = 0; p < s.partes.length; p++, i++) {
+        if (altos[i]! > libre() && usado) saltar();
+        nuevas[nuevas.length - 1]!.push(i);
+        usado += altos[i]!;
       }
-    }
+    });
     if (JSON.stringify(nuevas) !== JSON.stringify(paginas)) setPaginas(nuevas);
   });
 
+  const paginaDe: Record<string, number> = {};
+  paginas.forEach((indices, n) => indices.forEach((i) => partes[i] && (paginaDe[partes[i].seccion] ??= n + 1)));
+
   return (
-    <>
+    <PaginaDe value={paginaDe}>
       <div className="medidor" ref={medidor} aria-hidden="true">
         {partes.map((p) => (
           <div key={p.clave} className="parte">
@@ -148,6 +170,6 @@ export function Paginas({ encabezado, banda, secciones }: { encabezado: ReactNod
           </section>
         ))}
       </div>
-    </>
+    </PaginaDe>
   );
 }

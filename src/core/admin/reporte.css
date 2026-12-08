@@ -52,6 +52,13 @@
 .r-titulo { border-bottom: 2px solid #639922; padding-bottom: 2mm; margin-bottom: 4mm; }
 .r-titulo p { color: #d85a30; margin-bottom: 2.5mm; }
 .r-titulo h2 { color: #27500a; font-weight: 800; font-size: 17pt; line-height: 1.15; letter-spacing: -.3px; }
+.r-indice { margin-top: 5mm; font-size: 9.5pt; line-height: 1.35; }
+.r-indice .r-sub { margin-top: 0; }
+.r-indice ol { list-style: none; margin: 0; padding: 0; }
+.r-indice li { display: flex; gap: 4mm; align-items: baseline; padding: .6mm 0; border-bottom: 1px solid #cfe3b0; }
+.r-indice b { font-family: "IBM Plex Mono", monospace; font-size: 8.5pt; color: #d85a30; }
+.r-indice span { flex: 1; }
+.r-indice em { font-style: normal; font-family: "IBM Plex Mono", monospace; color: #27500a; }
 .r-sub { color: #27500a; font-weight: 800; margin: 3mm 0 1.5mm; }
 .r-cifras { display: grid; gap: 3mm; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
 .r-cifra { background: #faeeda; padding: 3mm; }
