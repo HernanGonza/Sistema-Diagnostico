@@ -168,6 +168,7 @@ function resumen(x: Contexto): Apartado {
       <p>{c.reporte.jornada}</p>,
       ...(temas
         ? faltas(temas)
+            .filter((f) => f.faltan > 0)
             .slice(0, 3)
             .map((f) => (
               <div className="r-accion">
@@ -313,7 +314,7 @@ function planPorRubro(x: Contexto): Apartado[] {
                 {g.n} negocios · índice {g.indice ?? indiceDe(g.temas)}
                 {g.costo !== undefined && ` · $ ${millones.format(g.costo)} por mes`}
                 {g.horas !== undefined && ` · ${numero(g.horas)} h manuales por semana`}
-                {!!g.buscaron && ` · ${porcentaje(g.no_aparecen!, g.buscaron)}% no aparece al buscar`}
+                {(g.buscaron ?? 0) >= 3 && ` · ${porcentaje(g.no_aparecen!, g.buscaron!)}% no aparece al buscar`}
               </span>
             </p>
             <Tabla
@@ -321,6 +322,7 @@ function planPorRubro(x: Contexto): Apartado[] {
               numeros
               columnas={["Qué le falta", "No lo tiene", "Qué hacer"]}
               filas={faltas(g.temas)
+                .filter((f) => f.faltan > 0)
                 .slice(0, 3)
                 .map((f) => [nombreTema(x, f.id), `${f.faltan} de ${f.total}`, c.reporte.cortas?.[f.id]])}
             />
@@ -337,7 +339,8 @@ function planDeTrabajo(x: Contexto): Apartado[] {
   const { c, valores, datos } = x;
   const temas = datos.extra.temas;
   if (!temas) return [];
-  const lista = faltas(temas).slice(0, 6);
+  const lista = faltas(temas).filter((f) => f.faltan > 0).slice(0, 6);
+  if (!lista.length) return [];
   const plazo = (i: number) => frase(c.reporte, `plazo${Math.floor((i * 3) / lista.length) + 1}`);
   const prioritarios = (id: string) =>
     (datos.extra.por_rubro ?? [])
@@ -364,7 +367,7 @@ function planDeTrabajo(x: Contexto): Apartado[] {
                 </>,
                 prioritarios(f.id),
                 <>
-                  {nombreTema(x, f.id)}: de <b>{hoy}%</b> a <b>{Math.min(90, hoy + 25)}%</b>
+                  {nombreTema(x, f.id)}: de <b>{hoy}%</b> a <b>{Math.max(hoy, Math.min(90, hoy + 25))}%</b>
                 </>,
               ];
             })}
@@ -477,14 +480,14 @@ function diagnostico(x: Contexto): Apartado[] {
             <Torta
               titulo="Al buscar el nombre"
               porciones={[
-                { etiqueta: "Está en el mapa", valor: b.con_ficha },
-                { etiqueta: "No está", valor: b.total - b.con_ficha, color: "#D85A30" },
+                { etiqueta: "Aparece", valor: b.con_ficha },
+                { etiqueta: "No aparece", valor: b.total - b.con_ficha, color: "#D85A30" },
               ]}
             />
           </Par>
-          {b.con_ficha > 0 && (
+          {b.con_ficha >= 3 && (
             <>
-              <p className="r-sub">Qué falta en las fichas que existen</p>
+              <p className="r-sub">Qué falta en la información que muestra Google</p>
               <Barras maximo={100} filas={conPeor(masFaltan(b, c.busqueda).map((f) => ({ etiqueta: f.nombre, valor: porcentaje(f.n, b.con_ficha), texto: `${porcentaje(f.n, b.con_ficha)}%` })), false)} />
             </>
           )}

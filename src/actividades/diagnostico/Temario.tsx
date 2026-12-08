@@ -76,11 +76,11 @@ export function Temario({ datos, contenidos, estado, cambiar }: PropsVista) {
       </ol>
       {datos.busqueda && (
         <section className="border border-dashed border-muted p-3">
-          <h3 className="font-extrabold">Se buscaron en el mapa</h3>
+          <h3 className="font-extrabold">Se buscaron en Google</h3>
           <p>No apareció por lo que vende: {porcentaje(datos.busqueda.rubro.no, datos.busqueda.total)}%.</p>
-          <p>No está en el mapa: {porcentaje(datos.busqueda.total - datos.busqueda.con_ficha, datos.busqueda.total)}%.</p>
+          <p>No aparece por el nombre: {porcentaje(datos.busqueda.total - datos.busqueda.con_ficha, datos.busqueda.total)}%.</p>
           {masFaltan(datos.busqueda, contenidos.busqueda)[0]!.n > 0 && (
-            <p>Lo que más falta en las fichas: {masFaltan(datos.busqueda, contenidos.busqueda)[0]!.nombre.toLowerCase()}.</p>
+            <p>Lo que más falta en lo que muestra Google: {masFaltan(datos.busqueda, contenidos.busqueda)[0]!.nombre.toLowerCase()}.</p>
           )}
           <button className="btn-dashed mt-2 w-full" onClick={() => cambiar({ vista: "busqueda" })}>
             Mostrar en pantalla

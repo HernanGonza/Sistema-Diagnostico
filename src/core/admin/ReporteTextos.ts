@@ -11,7 +11,7 @@ export const SECCIONES_REPORTE: Record<string, [string, string]> = {
   indice: ["Índice", "Cuánto saben de su propio negocio"],
   situacion: ["Situación", "Práctica por práctica"],
   mapa: ["Mapa", "Qué tiene resuelto cada rubro"],
-  busqueda: ["Google Maps", "¿Los encuentran?"],
+  busqueda: ["Google", "¿Los encuentran?"],
   costos: ["Costo", "Lo que cuesta no resolverlo"],
   quienes: ["Tamaño y localidad", "Quiénes necesitan más apoyo"],
   dispersion: ["Dispersión", "Índice y costo, negocio por negocio"],

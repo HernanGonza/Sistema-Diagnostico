@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { Estado } from "../../core/admin/presentacion";
 import { pesos } from "../../core/admin/supabase";
+import { DemoMapa } from "./DemoMapa";
 import {
   DIMENSIONES,
   FRENTES,
@@ -269,12 +270,12 @@ function TeEncuentran({ datos, contenidos }: PropsVista) {
         <div className="flex h-full flex-col items-center justify-center gap-[1.5em] text-center">
           <div>
             <p className="display text-[5em] leading-[1.15]! tabular-nums">{porcentaje(b.total - b.con_ficha, b.total)}%</p>
-            <p className="text-[1.4em]">no está en el mapa</p>
+            <p className="text-[1.4em]">no aparece en Google</p>
           </div>
           {b.con_ficha > 0 && (
             <div>
               <p className="display text-[5em] leading-[1.15]! tabular-nums">{porcentaje(b.incompletas, b.con_ficha)}%</p>
-              <p className="text-[1.4em]">de las fichas tiene algo incompleto</p>
+              <p className="text-[1.4em]">de los que aparecen tiene algo incompleto</p>
             </div>
           )}
         </div>
@@ -398,7 +399,7 @@ function useAnimado(destino: number) {
 
 export const VISTAS = [
   { id: "panorama", nombre: "Panorama", Vista: Panorama },
-  { id: "busqueda", nombre: "Te encuentran", Vista: TeEncuentran },
+  { id: "busqueda", nombre: "Te encuentran", Vista: TeEncuentran, Demo: DemoMapa },
   { id: "frentes", nombre: "Frentes", Vista: Frentes },
   { id: "quienes", nombre: "Quiénes están", Vista: Quienes },
   { id: "costo", nombre: "Lo que cuesta", Vista: Costo },

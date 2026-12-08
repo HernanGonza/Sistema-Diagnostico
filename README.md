@@ -9,7 +9,7 @@ En producción: <https://diagnostico.tacuara.com.ar>
 
 Se elige al crear el evento y no se puede cambiar.
 
-- **Diagnóstico digital:** cada negocio se busca en Google Maps, responde sobre sus prácticas, calcula cuánto le cuesta
+- **Diagnóstico digital:** cada negocio se busca en Google, responde sobre sus prácticas, calcula cuánto le cuesta
   lo que hace a mano y recibe su informe.
 - **Satisfacción de clientes:** la sala responde como clientes de un bar ficticio. Con el mismo QR, el servidor reparte
   los roles (satisfecho, neutral, insatisfecho). Al final, tres preguntas sobre el negocio propio.
@@ -25,7 +25,8 @@ habilitan agregando su `user_id` a la tabla `admins`.
 - **Eventos:** crear, editar, abrir o cerrar, QR, finalizar y reabrir. "Vaciar" aparece en eventos de prueba;
   "Borrar" elimina cualquier evento con sus contactos y respuestas, con confirmación.
 - **Presentar:** tablero en vivo para el proyector. Teclas numéricas y flechas cambian de vista, `Esc` vuelve, `F`
-  pantalla completa, `G` guía.
+  pantalla completa, `G` guía. En "Te encuentran" se puede abrir Google Maps para
+  mostrar cómo aparecen los comercios.
 - **Guía** y **Guion:** para el celular de los capacitadores. La guía ordena los temas según lo que le salió a la sala;
   el guion dice qué decir y hacer en cada bloque.
 - **Reporte:** PDF para el municipio, sin datos de personas: qué pasa en los comercios, qué trabajar con cada rubro y un

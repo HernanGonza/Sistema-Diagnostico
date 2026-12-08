@@ -155,14 +155,14 @@ function Editor({ actividad }: { actividad: string }) {
   );
 }
 
-/** Textos de la actividad del mapa. Las opciones quedan fijas; se edita cómo se leen. */
+/** Textos de la actividad de búsqueda en Google. Las opciones quedan fijas; se edita cómo se leen. */
 function BusquedaMapa({ c, guardar }: { c: Contenidos; guardar: Guardar }) {
   const campos = [
     ["titulo", "Título"],
     ["instruccion", "Consigna"],
     ["pregunta_rubro", "Pregunta: búsqueda por lo que vende"],
     ["pregunta_nombre", "Pregunta: búsqueda por el nombre"],
-    ["pregunta_faltan", "Pregunta: qué falta en la ficha"],
+    ["pregunta_faltan", "Pregunta: qué falta en lo que muestra Google"],
   ] as const;
   return (
     <Bloque titulo="Actividad al comenzar el test" valor={c.busqueda as TextosBusqueda} guardar={(v) => guardar("busqueda", v)}>
@@ -175,7 +175,7 @@ function BusquedaMapa({ c, guardar }: { c: Contenidos; guardar: Guardar }) {
             <Texto key={o.valor} etiqueta={`Respuesta ${i + 1} de la búsqueda`} valor={o.nombre} cambiar={(x) => poner({ ...v, rubro: con(v.rubro, i, { ...o, nombre: x }) })} />
           ))}
           {v.faltan.map((o, i) => (
-            <Texto key={o.id} etiqueta={`Dato de la ficha ${i + 1}`} valor={o.nombre} cambiar={(x) => poner({ ...v, faltan: con(v.faltan, i, { ...o, nombre: x }) })} />
+            <Texto key={o.id} etiqueta={`Dato que puede faltar ${i + 1}`} valor={o.nombre} cambiar={(x) => poner({ ...v, faltan: con(v.faltan, i, { ...o, nombre: x }) })} />
           ))}
         </>
       )}
@@ -207,7 +207,7 @@ function Preguntas({ c, guardar }: { c: Contenidos; guardar: Guardar }) {
         {(v, poner) =>
           v.map((p, i) => (
             <fieldset key={p.id} className="flex flex-col gap-2">
-              <Texto etiqueta={`Pregunta ${i + 1}${p.id === "p1" ? " (no se muestra: se calcula con la búsqueda en el mapa)" : ""}`} largo valor={p.texto} cambiar={(x) => poner(con(v, i, { ...p, texto: x }))} />
+              <Texto etiqueta={`Pregunta ${i + 1}${p.id === "p1" ? " (no se muestra: se calcula con la búsqueda en Google)" : ""}`} largo valor={p.texto} cambiar={(x) => poner(con(v, i, { ...p, texto: x }))} />
               <Texto etiqueta="Ayuda y ejemplo" largo valor={p.ayuda} cambiar={(x) => poner(con(v, i, { ...p, ayuda: x }))} />
             </fieldset>
           ))

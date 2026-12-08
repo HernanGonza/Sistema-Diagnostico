@@ -130,7 +130,7 @@ export default function Informe({ datos }: { datos: Datos }) {
         </Seccion>
 
         {datos.busqueda && (
-          <Seccion etiqueta="Cómo te ven en el mapa">
+          <Seccion etiqueta="Cómo te ven en Google">
             <p className="text-xl font-bold leading-snug">
               {datos.busqueda.rubro === "si"
                 ? "Apareciste entre los primeros al buscar lo que vendés."
@@ -140,13 +140,13 @@ export default function Informe({ datos }: { datos: Datos }) {
             </p>
             <p className="mt-2 leading-snug">
               {datos.busqueda.nombre === "no"
-                ? "No encontraste tu negocio en el mapa buscando por el nombre."
+                ? "No encontraste tu negocio en Google buscando por el nombre."
                 : datos.busqueda.faltan.length
-                  ? `En tu ficha falta o está desactualizado: ${datos.busqueda_textos.faltan
+                  ? `En lo que Google muestra de tu negocio falta o está desactualizado: ${datos.busqueda_textos.faltan
                       .filter((f) => datos.busqueda!.faltan.includes(f.id))
                       .map((f) => f.nombre.toLowerCase())
                       .join(", ")}.`
-                  : "Tu ficha está completa y al día."}
+                  : "La información de tu negocio en Google está completa y al día."}
             </p>
           </Seccion>
         )}

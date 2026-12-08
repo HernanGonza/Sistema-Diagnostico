@@ -120,7 +120,9 @@ export function Presentar() {
       )}
 
       <div className="flex min-h-0 flex-1 chico:flex-col">
-        <main className="min-w-0 flex-1 p-[1.2em] chico:flex-none chico:p-3">
+        <main className="flex min-w-0 flex-1 flex-col gap-[0.8em] p-[1.2em] chico:flex-none chico:p-3">
+          {vista?.Demo && <vista.Demo localidad={evento.localidad} />}
+          <div className="min-h-0 flex-1 chico:flex-none">
           {estado.vista === "recepcion" || !vista ? (
             <Recepcion
               slug={evento.slug}
@@ -138,6 +140,7 @@ export function Presentar() {
           ) : (
             <vista.Vista datos={datos} contenidos={contenidos} estado={estado} cambiar={cambiar} />
           )}
+          </div>
         </main>
         {guia && datos && (
           <aside className="w-[26rem] shrink-0 overflow-y-auto border-l border-ink chico:w-full chico:border-t chico:border-l-0">

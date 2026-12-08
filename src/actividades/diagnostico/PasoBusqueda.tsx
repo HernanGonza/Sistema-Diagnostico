@@ -1,4 +1,4 @@
-// Actividad al comenzar: buscarse en Google Maps y contar lo que se ve. Es obligatoria: de acá sale la respuesta a p1.
+// Actividad al comenzar: buscarse en Google y contar lo que se ve. Es obligatoria: de acá sale la respuesta a p1.
 import { useState } from "react";
 
 import { Barra, MensajeError } from "../../core/marca/campos";
@@ -17,7 +17,7 @@ export type TextosBusqueda = {
 
 export const BUSQUEDA_VACIA: Busqueda = { rubro: "", nombre: "", faltan: [] };
 
-/** Con ficha hay que marcar qué falta, o decir que está completa. */
+/** Si aparece hay que marcar qué falta, o decir que está completa. */
 export const busquedaCompleta = (b: Busqueda) =>
   !!b.rubro && (b.nombre === "no" || (b.nombre === "si" && (b.faltan.length > 0 || !!b.completa)));
 
@@ -74,15 +74,15 @@ export function PasoBusqueda({
           {termino.trim() ? (
             <a
               className="btn-solid mt-3 w-full"
-              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(consulta)}`}
+              href={`https://www.google.com/search?q=${encodeURIComponent(consulta)}`}
               target="_blank"
               rel="noreferrer"
             >
-              Buscar en Google Maps
+              Buscar en Google
             </a>
           ) : (
             <button type="button" className="btn-solid mt-3 w-full" disabled>
-              Buscar en Google Maps
+              Buscar en Google
             </button>
           )}
           <p className="mt-2 text-sm text-muted">Mirá el resultado y volvé a esta pantalla para contarlo.</p>
@@ -95,8 +95,8 @@ export function PasoBusqueda({
 
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-2 text-lg font-bold leading-snug">{textos.pregunta_nombre}</legend>
-          {boton(valor.nombre === "si", "Sí, está", () => cambiar({ ...valor, nombre: "si" }))}
-          {boton(valor.nombre === "no", "No está", () => cambiar({ ...valor, nombre: "no", faltan: [], completa: false }))}
+          {boton(valor.nombre === "si", "Sí, aparece", () => cambiar({ ...valor, nombre: "si" }))}
+          {boton(valor.nombre === "no", "No aparece", () => cambiar({ ...valor, nombre: "no", faltan: [], completa: false }))}
         </fieldset>
 
         {valor.nombre === "si" && (

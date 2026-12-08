@@ -54,13 +54,13 @@ type Fila = {
 /** Resultado del diagnóstico, si esa fila tiene uno. */
 const diagnostico = (f: Fila) => (f.eventos.actividad === "diagnostico" ? f.respuestas[0]?.resultado : undefined);
 
-/** Dato para el seguimiento: cómo le fue al buscarse en el mapa. */
+/** Dato para el seguimiento: cómo le fue al buscarse en Google. */
 function enElMapa(f: Fila) {
   const b = f.respuestas[0]?.busqueda;
   if (!b) return "";
-  if (b.nombre === "no") return "No está en el mapa";
+  if (b.nombre === "no") return "No aparece en Google";
   if (b.rubro === "no") return "No aparece por lo que vende";
-  return b.faltan.length ? "Ficha incompleta" : "Ficha al día";
+  return b.faltan.length ? "En Google: incompleto" : "En Google: al día";
 }
 
 const propio = (f: Fila) => (f.eventos.actividad === "decidir" ? f.respuestas[0]?.resultado.propio : undefined);
@@ -174,7 +174,7 @@ export function Participantes() {
       "participantes-tacuara.csv",
       aCsv([
         ["Fecha", "Evento", "También en", "Nombre", "Negocio", "Rubro", "Personas", "Localidad", "WhatsApp", "Email", "Índice", "Nivel",
-          "Frente más flojo", "Costo mensual", "En el mapa", "Estado", "Notas", "Informe"],
+          "Frente más flojo", "Costo mensual", "En Google", "Estado", "Notas", "Informe"],
         ...visibles.map((f) => {
           const x = f.respuestas[0];
           const d = diagnostico(f);

@@ -24,7 +24,8 @@ type Panel = {
   nombre: string;
   /** Color de la etiqueta, para distinguir los eventos de un vistazo. */
   color: string;
-  vistas: { id: string; nombre: string; Vista: ComponentType<PropsVista> }[];
+  /** Demo: herramienta de los presentadores arriba de la vista, haya o no respuestas. */
+  vistas: { id: string; nombre: string; Vista: ComponentType<PropsVista>; Demo?: ComponentType<{ localidad: string | null }> }[];
   Temario: ComponentType<PropsVista>;
   filtros: {
     id: keyof Filtros;

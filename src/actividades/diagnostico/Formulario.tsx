@@ -34,7 +34,7 @@ type Participante = {
 
 type Borrador = {
   envioId: string;
-  /** 0 bienvenida, 1 datos, 2 búsqueda en el mapa, 3..n+2 preguntas, n+3 calculadora */
+  /** 0 bienvenida, 1 datos, 2 búsqueda en Google, 3..n+2 preguntas, n+3 calculadora */
   paso: number;
   participante: Participante;
   respuestas: Record<string, number>;
@@ -110,7 +110,7 @@ export default function Formulario({ evento }: { evento: Evento }) {
     );
   if (!contenido) return <Cargando />;
 
-  // p1 ("aparece en Maps") no se pregunta: el servidor la calcula con la búsqueda.
+  // p1 ("aparece en Google") no se pregunta: el servidor la calcula con la búsqueda.
   const preguntas = contenido.preguntas.filter((q) => q.id !== "p1");
   const pasoCalculadora = preguntas.length + 3;
   const paso = Math.min(borrador.paso, pasoCalculadora);

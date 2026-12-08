@@ -55,7 +55,7 @@ export function ordenar(contenidos: Record<string, any>, dimension: Dimension, v
   );
 }
 
-/** Lo que más falta en las fichas, de mayor a menor. */
+/** Lo que más falta en lo que muestra Google, de mayor a menor. */
 export function masFaltan(b: ResumenBusqueda, textos: { faltan: { id: string; nombre: string }[] }) {
   return textos.faltan
     .map((f) => ({ ...f, n: b.faltan[f.id] ?? 0 }))
