@@ -51,11 +51,12 @@ begin
   assert (r->>'costo_ventas')::numeric = 129000, 'costo ventas';
   assert (r->>'costo_total')::numeric = 344000, 'costo total';
 
-  -- topes
+  -- topes: el máximo se acepta y el siguiente no
+  perform privado.calcular_diagnostico(pg_temp.resp(array[0,0,0,0,0,0,0,0,0,0,0,0]), calc || '{"consultas_perdidas":150,"ticket":2000000}');
   perform pg_temp.falla(format('select privado.calcular_diagnostico(pg_temp.resp(array[0,0,0,0,0,0,0,0,0,0,0,0]), %L)',
                                calc || jsonb_build_object(k, v)), 'entre 0 y')
-  from (values ('horas', 81), ('valor_hora', 200001), ('consultas_perdidas', 501),
-               ('ticket', 10000001), ('conversion', 11), ('horas', -1)) as x(k, v);
+  from (values ('horas', 81), ('valor_hora', 200001), ('consultas_perdidas', 151),
+               ('ticket', 2000001), ('conversion', 11), ('horas', -1)) as x(k, v);
   perform pg_temp.falla(format('select privado.calcular_diagnostico(pg_temp.resp(array[3,0,0,0,0,0,0,0,0,0,0,0]), %L)', calc), 'entre 0 y 2');
   perform pg_temp.falla(format('select privado.calcular_diagnostico(%L, %L)', '{}', calc), 'Escribí un número');
 
@@ -89,9 +90,14 @@ begin
   perform pg_temp.falla(format('select public.enviar_respuesta(''test-sql'', gen_random_uuid(), %L)',
                                jsonb_set(datos, '{participante,consentimiento}', 'false')), 'consentimiento');
 
+  -- un caso sin completar no se muestra; completo, sí (el cambio se deshace al final)
+  update public.contenidos set valor = '"[completar con caso real]"' where actividad = 'diagnostico' and clave like 'caso.%';
+  assert public.obtener_informe(t1)->>'caso' is null, 'caso sin completar no se muestra';
+  update public.contenidos set valor = '"Caso de prueba"' where actividad = 'diagnostico' and clave like 'caso.%';
+  assert public.obtener_informe(t1)->>'caso' = 'Caso de prueba', 'caso completo se muestra';
+
   r := public.obtener_informe(t1);
   assert (r->>'indice')::int = 50 and r->>'negocio' = 'Kiosco' and r->>'texto_resultado' is not null, 'informe';
-  assert r->>'caso' is null, 'caso sin completar no se muestra';
   assert not (r ? 'whatsapp') and not (r ? 'email'), 'el informe no expone contacto';
   assert public.obtener_informe('token-inventado') is null, 'token inválido';
 
