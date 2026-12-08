@@ -18,14 +18,25 @@ export type Diapo =
 
 export type Paso = { id?: string; nota: string[] } & (Diapo | { tipo: "vista"; vista: string; titulo: string });
 
+// Primero el QR, solo; la despedida va en la diapositiva siguiente, cuando ya escanearon.
+const escaneo: Paso = {
+  id: "valoracion",
+  tipo: "despedida",
+  sobre: "Antes de guardar el teléfono",
+  titulo: "¿Cuánto te sirvió?",
+  nota: [
+    "Pedir que escaneen: es una sola pregunta sobre la jornada.",
+    "Dar un minuto. No despedirse todavía.",
+  ],
+};
+
 const gracias: Paso = {
   id: "gracias",
-  tipo: "despedida",
-  sobre: "Antes de irte",
+  tipo: "frase",
+  sobre: "Para terminar",
   titulo: "Gracias",
   texto: "Nos quedamos un rato por si quieren charlar.",
   nota: [
-    "Pedir que escaneen antes de irse: es una sola pregunta sobre la jornada.",
     "No ofrecer servicios ni precios desde el frente.",
     "Dejar el evento abierto hasta que se vaya el último; finalizarlo al terminar el día.",
   ],
@@ -46,7 +57,7 @@ const unaSolaCosa: Paso = {
   sobre: "Antes de irse",
   titulo: "Una sola cosa, este mes",
   puntos: ["¿Qué voy a cambiar?", "¿Quién lo va a hacer?", "¿Para cuándo?"],
-  nota: ["Dar unos minutos para escribir. Sin responsable y fecha, todavía es un deseo.", "No corregir ni resolver: cómo hacerlo queda para cada uno."],
+  nota: ["Dar unos minutos para escribir. Sin responsable y fecha, todavía es un deseo.", "Que otro pueda ver si se hizo: «mejorar la atención» no alcanza.", "No corregir ni resolver: cómo hacerlo queda para cada uno."],
 };
 
 const diagnostico: Paso[] = [
@@ -299,6 +310,7 @@ const diagnostico: Paso[] = [
     nota: [
       "Abrir el informe propio y mirar el frente más flojo. Dar 4 minutos para escribir.",
       "Sin responsable y fecha, todavía es un deseo.",
+      "Que otro pueda ver si se hizo: «mejorar la atención» no alcanza.",
     ],
   },
   {
@@ -317,6 +329,7 @@ const diagnostico: Paso[] = [
       "El informe queda en el enlace del celular.",
     ],
   },
+  escaneo,
   gracias,
 ];
 
@@ -483,7 +496,7 @@ const satisfaccion: Paso[] = [
     puntos: ["¿Qué les preguntarían a sus clientes?", "¿En qué momento?", "¿Quién leería las respuestas?", "¿Qué harían con una mala?"],
     nota: [
       "Dejar las preguntas en el aire.",
-      "Hoy salió rápido porque ya estaba preparado: las preguntas, a quién y qué mirar. Ahí está la parte difícil.",
+      "Hoy pareció fácil porque ya estaba todo armado: las preguntas, a quién y qué mirar. Ahí está la parte difícil.",
     ],
   },
   unaSolaCosa,
@@ -495,6 +508,7 @@ const satisfaccion: Paso[] = [
     texto: "Tus clientes ya tienen una opinión. La diferencia está en si alguien la escucha.",
     nota: ["Cerrar con la idea, sin agregar nada más."],
   },
+  escaneo,
   gracias,
 ];
 
@@ -648,6 +662,7 @@ const decidir: Paso[] = [
     texto: "Tu negocio genera datos todos los días. La diferencia está en convertirlos en decisiones.",
     nota: ["Cerrar con la idea, sin agregar nada más."],
   },
+  escaneo,
   gracias,
 ];
 
