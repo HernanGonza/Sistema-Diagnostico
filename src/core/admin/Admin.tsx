@@ -1,5 +1,5 @@
 import type { Session } from "@supabase/supabase-js";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { NavLink, Route, Routes } from "react-router";
 
 import { Aviso, Cargando, Logo } from "../marca/Pagina";
@@ -85,11 +85,19 @@ export default function Admin() {
 function Panel({ children }: { children: ReactNode }) {
   const enlace = ({ isActive }: { isActive: boolean }) =>
     `border-b-2 py-1 font-bold ${isActive ? "border-accent" : "border-transparent text-muted"}`;
+  // La barra queda fija. Su alto cambia si los enlaces pasan a dos renglones: se mide para que no tape el contenido.
+  const [alto, setAlto] = useState(0);
+  const medir = useCallback((barra: HTMLElement | null) => {
+    if (!barra) return;
+    const observador = new ResizeObserver(() => setAlto(barra.offsetHeight));
+    observador.observe(barra);
+    return () => observador.disconnect();
+  }, []);
   return (
-    <div className="min-h-dvh">
-      <header className="dashed-b flex flex-wrap items-center gap-x-8 gap-y-2 px-5 py-3">
+    <div className="min-h-dvh" style={{ paddingTop: alto }}>
+      <header ref={medir} className="dashed-b fixed inset-x-0 top-0 z-20 flex flex-wrap items-center gap-x-8 gap-y-2 bg-background px-5 py-3 print:static">
         <Logo />
-        <nav className="flex flex-wrap gap-5">
+        <nav className="order-last flex w-full flex-wrap gap-x-4 text-sm sm:order-none sm:w-auto sm:gap-5 sm:text-base">
           <NavLink to="/admin" end className={enlace}>
             Eventos
           </NavLink>
