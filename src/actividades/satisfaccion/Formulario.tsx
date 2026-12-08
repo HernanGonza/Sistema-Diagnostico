@@ -5,8 +5,10 @@ import { useNavigate } from "react-router";
 import { guardar, leer, uuid } from "../../core/almacen";
 import { ErrorApi, rpc } from "../../core/api";
 import { Bauhaus, palettes } from "../../core/marca/bauhaus";
-import { Barra, Campo, MensajeError } from "../../core/marca/campos";
+import { Barra, Campo, CampoRubro, MensajeError } from "../../core/marca/campos";
 import { Aviso, Cargando, Pagina } from "../../core/marca/Pagina";
+import type { Nivel, Propio } from "../decidir/estadisticas";
+import { PasoPropio } from "../decidir/PasoPropio";
 import type { Evento } from "../registro";
 
 type Contenido = {
@@ -14,18 +16,21 @@ type Contenido = {
   textos: { bienvenida: string; consentimiento: string; recomendar: string; comentario: string };
   roles: { id: string; nombre: string; historia: string }[];
   aspectos: { id: string; nombre: string; texto: string }[];
+  rubros: { valor: string; nombre: string }[];
+  propio: Propio;
 };
 
-type Participante = { nombre: string; negocio: string; whatsapp: string; email: string; consentimiento: boolean };
+type Participante = { nombre: string; negocio: string; rubro?: string; whatsapp: string; email: string; consentimiento: boolean };
 
 type Borrador = {
   envioId: string;
-  paso: "bienvenida" | "datos" | "encuesta";
+  paso: "bienvenida" | "datos" | "encuesta" | "propio";
   participante: Participante;
   rol?: string;
   notas: Record<string, number>;
   recomienda?: number;
   comentario: string;
+  propio?: Record<string, Nivel>;
 };
 
 const borradorNuevo = (): Borrador => ({
@@ -77,7 +82,7 @@ export default function Formulario({ evento }: { evento: Evento }) {
   if (!evento.abierto) return <Aviso titulo="Evento cerrado" texto={`"${evento.nombre}" ya no recibe respuestas.`} />;
 
   const rol = contenido.roles.find((r) => r.id === borrador.rol);
-  const paso = borrador.paso === "encuesta" && !rol ? "datos" : borrador.paso;
+  const paso = (borrador.paso === "encuesta" || borrador.paso === "propio") && !rol ? "datos" : borrador.paso;
 
   if (paso === "bienvenida")
     return (
@@ -117,6 +122,7 @@ export default function Formulario({ evento }: { evento: Evento }) {
       if (!faltan.whatsapp && (digitos < 10 || digitos > 15))
         faltan.whatsapp = "Poné el número con la característica. Ej.: 376 4123456";
       if (!faltan.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email.trim())) faltan.email = "Revisá el email.";
+      if (!p.rubro) faltan.rubro = "Elegí un rubro.";
       if (!p.consentimiento) faltan.consentimiento = "Necesitamos tu consentimiento para continuar.";
       if (Object.keys(faltan).length) {
         setErrores(faltan);
@@ -159,6 +165,7 @@ export default function Formulario({ evento }: { evento: Evento }) {
             <h1 className="display text-3xl">Antes de entrar al bar</h1>
             {texto("nombre", "Nombre y apellido", { autoComplete: "name", maxLength: 80, enterKeyHint: "next" })}
             {texto("negocio", "Nombre de tu negocio", { autoComplete: "organization", maxLength: 80, enterKeyHint: "next" })}
+            <CampoRubro valor={p.rubro} opciones={contenido.rubros} error={errores.rubro} cambiar={(v) => cambiar("rubro", v)} />
             {texto("whatsapp", "WhatsApp", { type: "tel", autoComplete: "tel", placeholder: "376 4123456", maxLength: 25, enterKeyHint: "next" })}
             {texto("email", "Email", { type: "email", autoComplete: "email", maxLength: 120, enterKeyHint: "done" })}
             <div>
@@ -187,7 +194,8 @@ export default function Formulario({ evento }: { evento: Evento }) {
   }
 
   // ---------- Encuesta, con la historia arriba de todo ----------
-  const enviar = async (e: FormEvent) => {
+  // Primero la encuesta del bar; después, tres preguntas sobre el negocio propio, y ahí se envía todo.
+  const seguir = (e: FormEvent) => {
     e.preventDefault();
     const faltan: Record<string, string> = {};
     for (const a of contenido.aspectos) if (!borrador.notas[a.id]) faltan[a.id] = "Elegí un valor.";
@@ -197,6 +205,11 @@ export default function Formulario({ evento }: { evento: Evento }) {
       document.getElementById(`p-${Object.keys(faltan)[0]}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
+    setErrores({});
+    setBorrador((b) => ({ ...b, paso: "propio" }));
+  };
+
+  const enviar = async () => {
     setErrores({});
     setEnviando("enviando");
     for (let intento = 1; montado.current; intento++) {
@@ -210,6 +223,7 @@ export default function Formulario({ evento }: { evento: Evento }) {
             notas: borrador.notas,
             recomienda: borrador.recomienda,
             comentario: borrador.comentario,
+            propio: borrador.propio,
           },
         });
         guardar(clave, null);
@@ -219,8 +233,9 @@ export default function Formulario({ evento }: { evento: Evento }) {
         const api = error instanceof ErrorApi ? error : new ErrorApi("Algo salió mal. Probá de nuevo.");
         if (!api.reintentable) {
           setEnviando("");
-          if (["rol", "whatsapp", "email"].includes(api.campo)) setBorrador((b) => ({ ...b, paso: "datos", rol: undefined }));
-          setErrores({ [api.campo === "whatsapp" || api.campo === "email" ? api.campo : "general"]: api.message });
+          const enDatos = ["rubro", "whatsapp", "email"].includes(api.campo);
+          if (enDatos || api.campo === "rol") setBorrador((b) => ({ ...b, paso: "datos", rol: undefined }));
+          setErrores({ [enDatos ? api.campo : "general"]: api.message });
           return;
         }
         setEnviando("reintentando");
@@ -248,9 +263,22 @@ export default function Formulario({ evento }: { evento: Evento }) {
     </div>
   );
 
+  if (paso === "propio")
+    return (
+      <PasoPropio
+        textos={contenido.propio}
+        valor={borrador.propio ?? {}}
+        cambiar={(propio) => setBorrador((b) => ({ ...b, propio }))}
+        volver={() => setBorrador((b) => ({ ...b, paso: "encuesta" }))}
+        enviando={!!enviando}
+        error={enviando === "reintentando" ? "Sin conexión, reintentando… No cierres esta pantalla." : (errores.general ?? "")}
+        enviar={enviar}
+      />
+    );
+
   return (
     <Pagina etiqueta={rol!.nombre}>
-      <form className="flex flex-1 flex-col" onSubmit={enviar} noValidate>
+      <form className="flex flex-1 flex-col" onSubmit={seguir} noValidate>
         <section className="bg-ink px-5 py-6 text-background">
           <p className="mono-label text-accent">Leé esto antes de responder</p>
           <h1 className="display mt-2 text-3xl">Sos un {rol!.nombre.toLowerCase()}</h1>
@@ -288,14 +316,7 @@ export default function Formulario({ evento }: { evento: Evento }) {
         </div>
         <Barra>
           <MensajeError texto={errores.general} />
-          {enviando === "reintentando" && (
-            <p className="mono-label text-center" role="status">
-              Sin conexión, reintentando… No cierres esta pantalla.
-            </p>
-          )}
-          <button className="btn-solid w-full" disabled={!!enviando}>
-            {enviando ? "Enviando…" : "Enviar"}
-          </button>
+          <button className="btn-solid w-full">Seguir</button>
         </Barra>
       </form>
     </Pagina>

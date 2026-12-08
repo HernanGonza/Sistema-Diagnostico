@@ -30,3 +30,31 @@ export function Campo({ etiqueta, id, error, children }: { etiqueta: string; id:
     </div>
   );
 }
+
+/** Lista de rubros, la misma en los tres tipos de evento. */
+export function CampoRubro({
+  valor,
+  opciones,
+  error,
+  cambiar,
+}: {
+  valor: string | undefined;
+  opciones: { valor: string; nombre: string }[];
+  error?: string;
+  cambiar: (v: string) => void;
+}) {
+  return (
+    <Campo etiqueta="Rubro" id="rubro" error={error}>
+      <select id="rubro" className="field-input" value={valor ?? ""} onChange={(e) => cambiar(e.target.value)} aria-invalid={!!error}>
+        <option value="" disabled>
+          Elegí una opción
+        </option>
+        {opciones.map((o) => (
+          <option key={o.valor} value={o.valor}>
+            {o.nombre}
+          </option>
+        ))}
+      </select>
+    </Campo>
+  );
+}

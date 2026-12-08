@@ -50,7 +50,7 @@
 /* Componentes. */
 .r-mono { font-family: "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .18em; font-size: 8pt; }
 .r-titulo { border-bottom: 2px solid #639922; padding-bottom: 2mm; margin-bottom: 4mm; }
-.r-titulo p { color: #d85a30; }
+.r-titulo p { color: #d85a30; margin-bottom: 2.5mm; }
 .r-titulo h2 { color: #27500a; font-weight: 800; font-size: 17pt; line-height: 1.15; letter-spacing: -.3px; }
 .r-sub { color: #27500a; font-weight: 800; margin: 3mm 0 1.5mm; }
 .r-cifras { display: grid; gap: 3mm; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
@@ -64,6 +64,25 @@
 .r-tabla tbody tr:nth-child(even) { background: #faeeda; }
 .r-tabla .texto { text-align: left; font-family: "Inter Tight", sans-serif; white-space: normal; }
 .r-tabla .num { text-align: right; font-family: "IBM Plex Mono", monospace; white-space: nowrap; }
+.r-accion { display: flex; gap: 4mm; background: #faeeda; padding: 3mm 4mm 4mm; }
+.r-accion .r-sub { margin: 0 0 1mm; }
+.r-numero { font-weight: 900; font-size: 22pt; line-height: 1; color: #27500a; min-width: 22mm; }
+.r-dato { font-size: 9pt; color: #27500a; font-weight: 600; margin-bottom: 1.5mm; }
+.r-rubro-titulo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2mm; margin-bottom: 1.5mm; color: #27500a; }
+.r-rubro-titulo b { font-size: 12.5pt; font-weight: 800; }
+.r-rubro-titulo span { font-size: 8.5pt; color: #2c2c2a; }
+.r-propuesta { background: #faeeda; padding: 2mm 3mm; font-size: 9.5pt; }
+.r-alcance { display: block; font-size: 8pt; color: #27500a; font-weight: 600; margin-top: .5mm; }
+.r-mapa { table-layout: fixed; }
+.r-mapa thead th { font-size: 7.5pt; text-align: center; vertical-align: bottom; padding: 1.5mm 1mm; overflow-wrap: anywhere; }
+.r-mapa thead th:first-child { width: 33%; text-align: left; }
+.r-mapa tbody th { text-align: left; font-weight: 500; font-size: 8.5pt; padding: 1.2mm 2mm; }
+.r-mapa tbody td { text-align: center; font-weight: 800; border: .4mm solid #fff; }
+.r-mapa tbody tr:nth-child(even) { background: none; }
+.r-mapa .bajo { background: #d85a30; color: #fff; }
+.r-mapa .medio { background: #faeeda; }
+.r-mapa .bien { background: #cfe3b0; }
+.r-mapa .alto { background: #27500a; color: #faeeda; }
 .r-lectura { margin-top: 4mm; border-left: 3px solid #639922; padding-left: 4mm; }
 
 @media screen { .hojas { zoom: var(--zoom, 1); } .pagina { box-shadow: 0 2px 12px rgba(0,0,0,.18); } }

@@ -5,7 +5,7 @@ import { useNavigate } from "react-router";
 import { guardar, leer, uuid } from "../../core/almacen";
 import { ErrorApi, rpc } from "../../core/api";
 import { Bauhaus, palettes } from "../../core/marca/bauhaus";
-import { Barra, Campo, MensajeError } from "../../core/marca/campos";
+import { Barra, Campo, CampoRubro, MensajeError } from "../../core/marca/campos";
 import { Aviso, Cargando, Pagina } from "../../core/marca/Pagina";
 import type { Evento } from "../registro";
 import { Carta } from "./Eleccion";
@@ -15,8 +15,9 @@ type Contenido = {
   negocio: { nombre: string };
   textos: { bienvenida: string; consentimiento: string; consigna1: string };
   productos: Producto[];
+  rubros: { valor: string; nombre: string }[];
 };
-type Participante = { nombre: string; negocio: string; whatsapp: string; email: string; consentimiento: boolean };
+type Participante = { nombre: string; negocio: string; rubro?: string; whatsapp: string; email: string; consentimiento: boolean };
 type Borrador = { envioId: string; paso: "bienvenida" | "datos" | "ronda"; participante: Participante; r1: Eleccion };
 
 const borradorNuevo = (): Borrador => ({
@@ -100,6 +101,7 @@ export default function Formulario({ evento }: { evento: Evento }) {
       for (const campo of ["nombre", "negocio", "whatsapp", "email"] as const) {
         if (!p[campo].trim()) faltan[campo] = "Completá este campo.";
       }
+      if (!p.rubro) faltan.rubro = "Elegí un rubro.";
       const digitos = p.whatsapp.replace(/\D/g, "").length;
       if (!faltan.whatsapp && (digitos < 10 || digitos > 15))
         faltan.whatsapp = "Poné el número con la característica. Ej.: 376 4123456";
@@ -145,6 +147,7 @@ export default function Formulario({ evento }: { evento: Evento }) {
             <h1 className="display text-3xl">Antes de abrir el bar</h1>
             {texto("nombre", "Nombre y apellido", { autoComplete: "name", maxLength: 80, enterKeyHint: "next" })}
             {texto("negocio", "Nombre de tu negocio", { autoComplete: "organization", maxLength: 80, enterKeyHint: "next" })}
+            <CampoRubro valor={p.rubro} opciones={contenido.rubros} error={errores.rubro} cambiar={(v) => cambiar("rubro", v)} />
             {texto("whatsapp", "WhatsApp", { type: "tel", autoComplete: "tel", placeholder: "376 4123456", maxLength: 25, enterKeyHint: "next" })}
             {texto("email", "Email", { type: "email", autoComplete: "email", maxLength: 120, enterKeyHint: "done" })}
             <div>

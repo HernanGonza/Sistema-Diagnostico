@@ -8,7 +8,7 @@ import { porcentaje } from "../../actividades/diagnostico/estadisticas";
 import { paneles } from "./panel";
 import { Encabezado, Paginas, type Seccion } from "./ReporteMarco";
 import { Cifras, Lectura, Tabla, Titulo } from "./ReportePiezas";
-import { apartados, cifrasPortada, extras, type Datos } from "./ReporteSecciones";
+import { anexo, apartados, cifrasPortada, extras, type Datos } from "./ReporteSecciones";
 import { leerContenidos, supabase } from "./supabase";
 
 // Ancho de la hoja en píxeles: en pantallas angostas se achica la vista, no el PDF.
@@ -19,18 +19,21 @@ export function Reporte() {
   const { id = "" } = useParams();
   const [datos, setDatos] = useState<Datos>();
   const [contenidos, setContenidos] = useState<Record<string, any>>();
+  const [delDiagnostico, setDelDiagnostico] = useState<Record<string, any>>();
   const [error, setError] = useState("");
   const [asistentes, setAsistentes] = useState("");
   const [nota, setNota] = useState("");
   const [aviso, setAviso] = useState("");
-  const [conComentarios, setConComentarios] = useState(true);
+  const [conPlan, setConPlan] = useState(true);
   const [zoom, setZoom] = useState(escala);
 
   const cargar = useCallback(async () => {
     const { data, error } = await supabase.rpc("reporte_evento", { p_evento_id: id });
     if (error || !data) return setError("No se pudo armar el reporte.");
     const d = data as Datos;
-    setContenidos(await leerContenidos(d.evento.actividad));
+    const [propios, diagnostico] = await Promise.all([leerContenidos(d.evento.actividad), leerContenidos("diagnostico")]);
+    setContenidos(propios);
+    setDelDiagnostico(diagnostico);
     setAsistentes(d.evento.asistentes?.toString() ?? "");
     setNota(d.evento.nota ?? "");
     setDatos(d);
@@ -58,17 +61,17 @@ export function Reporte() {
   }, [datos]);
 
   if (error) return <p className="p-6 font-semibold text-error">{error}</p>;
-  if (!datos || !contenidos) return <p className="mono-label p-6">Armando el reporte…</p>;
+  if (!datos || !contenidos || !delDiagnostico) return <p className="mono-label p-6">Armando el reporte…</p>;
 
   const { evento, participacion, stats } = datos;
   const marca = contenidos.reporte;
   const presentes = Number(asistentes) || 0;
   const valores: Record<string, string> = {
     ...(stats.suficiente ? paneles[evento.actividad]!.datosGuion(stats, contenidos) : {}),
-    ...extras(datos, contenidos),
+    ...extras(datos, contenidos, delDiagnostico),
     respuestas: String(participacion.respuestas),
   };
-  const contexto = { datos, c: contenidos, valores, conComentarios };
+  const contexto = { datos, c: contenidos, d: delDiagnostico, valores, conPlan };
   const fecha = evento.fecha?.split("-").reverse().join("/");
 
   const filasSala: [string, React.ReactNode][] = [];
@@ -80,15 +83,22 @@ export function Reporte() {
   filasSala.push(["Tasa de finalización", `${porcentaje(participacion.completaron, participacion.registrados)}%`]);
   if (participacion.volvieron) filasSala.push(["Ya habían venido a otra jornada", participacion.volvieron]);
 
-  const cuerpo = stats.suficiente
-    ? [
-        { id: "sala", etiqueta: "La sala", titulo: "Participación", partes: [<><Tabla numeros columnas={["Indicador", "Resultado"]} filas={filasSala} /><Lectura texto={marca.lecturas.sala} valores={valores} /></>] },
-        ...apartados[evento.actividad]!(contexto),
-        ...(nota.trim()
-          ? [{ id: "nota", etiqueta: "Observaciones", titulo: "De los capacitadores", partes: [<p className="r-lectura" style={{ whiteSpace: "pre-line", marginTop: 0 }}>{nota.trim()}</p>] }]
-          : []),
-      ]
+  const sala = {
+    id: "sala",
+    etiqueta: "La jornada",
+    titulo: "Participación",
+    partes: [
+      <>
+        <Tabla numeros columnas={["Indicador", "Resultado"]} filas={filasSala} />
+        <Lectura texto={marca.lecturas.sala} valores={valores} />
+      </>,
+    ],
+  };
+  const observaciones = nota.trim()
+    ? [{ id: "nota", etiqueta: "Observaciones", titulo: "De los capacitadores", partes: [<p className="r-lectura" style={{ whiteSpace: "pre-line", marginTop: 0 }}>{nota.trim()}</p>] }]
     : [];
+  let cuerpo = stats.suficiente ? apartados(contexto) : [];
+  if (cuerpo.length) cuerpo = [cuerpo[0]!, sala, ...cuerpo.slice(1), ...observaciones, ...anexo(contexto)];
 
   const secciones: Seccion[] = [
     {
@@ -168,12 +178,10 @@ export function Reporte() {
         {presentes > 0 && presentes < participacion.registrados && (
           <p className="text-sm font-semibold text-error">Hay {participacion.registrados} registrados: revisá la cantidad de presentes.</p>
         )}
-        {evento.actividad === "satisfaccion" && (
-          <label className="flex items-center gap-2">
-            <input type="checkbox" className="size-5" checked={conComentarios} onChange={(e) => setConComentarios(e.target.checked)} />
-            Incluir los comentarios (los ocultos en la proyección no salen)
-          </label>
-        )}
+        <label className="flex items-center gap-2">
+          <input type="checkbox" className="size-5" checked={conPlan} onChange={(e) => setConPlan(e.target.checked)} />
+          Incluir el plan por rubro y el plan de trabajo
+        </label>
         <p className="text-sm text-muted" role="status">
           {aviso}
         </p>

@@ -7,3 +7,8 @@ dist/
 .vercel/
 .claude/settings.local.json
 SISTEMA.md
+# Material de referencia que no va al repositorio
+/*.pdf
+/*.zip
+/footer.png
+/v2_td.png

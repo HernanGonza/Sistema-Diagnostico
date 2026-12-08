@@ -87,7 +87,7 @@ function Editor({ actividad }: { actividad: string }) {
       )}
       {contenidos && seccion === "Reporte" && (
         <div className="mt-6 flex max-w-3xl flex-col gap-8">
-          <EditorReporte c={contenidos} guardar={guardar} />
+          <EditorReporte actividad={actividad} c={contenidos} guardar={guardar} />
         </div>
       )}
       {contenidos && actividad === "satisfaccion" && seccion !== "Guion" && seccion !== "Reporte" && (
@@ -431,33 +431,60 @@ function Decidir({ seccion, c, guardar }: { seccion: string; c: Contenidos; guar
 
 const LECTURAS: Record<string, string> = {
   sala: "Participación",
+  perfil: "Quiénes participaron",
   niveles: "Niveles",
   frentes: "Los cuatro frentes",
-  busqueda: "¿Te encuentran?",
-  quienes: "Quiénes estaban",
+  practicas: "Prácticas instaladas",
+  mapa: "Qué tiene resuelto cada rubro",
+  busqueda: "¿Los encuentran?",
   costos: "Lo que cuesta",
+  quienes: "Tamaño y localidad",
+  dispersion: "Índice y costo",
   comparacion: "Comparación",
-  aspectos: "Por aspecto",
-  clientes: "Tipos de cliente",
-  comentarios: "Comentarios",
-  rondas: "Las dos rondas",
-  numeros: "Los números del bar",
-  negocio: "En sus negocios",
+  indice: "Índice del negocio propio",
+  situacion: "Práctica por práctica",
+  previo: "Quienes ya habían hecho el diagnóstico",
+  digital: "Cómo están en lo digital",
+  rubro_plan: "Rubro por rubro",
+  plan: "Plan de trabajo",
+  recorrido: "Recorrido en la localidad",
 };
 
-type MarcaReporte = { etiqueta: string; titulo1: string; titulo2: string; lecturas: Record<string, string> };
+/** Grupos de textos del reporte, además del encabezado y las lecturas. */
+const GRUPOS: [string, string][] = [
+  ["nombres", "Nombre de cada práctica"],
+  ["significa", "Qué implica que falte"],
+  ["cortas", "Qué hacer, en pocas palabras (plan por rubro)"],
+  ["acciones", "Acciones del plan de trabajo"],
+  ["rubros", "Propuesta para cada rubro"],
+];
 
-/** Encabezado y párrafos del reporte en PDF. */
-function EditorReporte({ c, guardar }: { c: Contenidos; guardar: Guardar }) {
+type MarcaReporte = {
+  etiqueta: string;
+  titulo1: string;
+  titulo2: string;
+  jornada: string;
+  lecturas: Record<string, string>;
+} & Record<string, any>;
+
+/** Textos del reporte en PDF. */
+function EditorReporte({ actividad, c, guardar }: { actividad: string; c: Contenidos; guardar: Guardar }) {
+  const marca = c.reporte as MarcaReporte;
+  const rotulo = (clave: string) => {
+    if (clave === "_resto") return "Otros rubros (grupos chicos)";
+    const rubro = (c.rubros as Opcion[] | undefined)?.find((o) => o.valor === clave)?.nombre;
+    return rubro ?? marca.nombres?.[clave] ?? clave;
+  };
   return (
-    <Bloque titulo="Reporte en PDF" valor={c.reporte as MarcaReporte} guardar={(v) => guardar("reporte", v)}>
+    <Bloque titulo="Reporte para el municipio" valor={marca} guardar={(v) => guardar("reporte", v)}>
       {(v, poner) => (
         <>
           <Texto etiqueta="Etiqueta del encabezado" valor={v.etiqueta} cambiar={(x) => poner({ ...v, etiqueta: x })} />
           <Texto etiqueta="Título, línea 1" valor={v.titulo1} cambiar={(x) => poner({ ...v, titulo1: x })} />
           <Texto etiqueta="Título, línea 2" valor={v.titulo2} cambiar={(x) => poner({ ...v, titulo2: x })} />
+          <Texto etiqueta="Qué se trabajó en la jornada" largo filas={4} valor={v.jornada} cambiar={(x) => poner({ ...v, jornada: x })} />
           <p className="text-sm text-muted">
-            Entre llaves van datos de la sala, como en el guion: {"{indice}, {frente}, {costo}, {nps}, {cambiaron}, {finalizacion}"}.
+            Entre llaves van datos de la sala, como en el guion: {actividad === "diagnostico" ? "{indice}, {frente}, {costo}, {finalizacion}" : "{indice_propio}, {practica_menos}, {finalizacion}"}.
           </p>
           {Object.entries(v.lecturas).map(([clave, texto]) => (
             <Texto
@@ -468,6 +495,23 @@ function EditorReporte({ c, guardar }: { c: Contenidos; guardar: Guardar }) {
               valor={texto}
               cambiar={(x) => poner({ ...v, lecturas: { ...v.lecturas, [clave]: x } })}
             />
+          ))}
+          {GRUPOS.filter(([grupo]) => v[grupo]).map(([grupo, titulo]) => (
+            <fieldset key={grupo} className="flex flex-col gap-3">
+              <legend className="mt-4 font-bold">{titulo}</legend>
+              {/* jsonb no conserva el orden: p1, p2… p12 se ordenan como números. */}
+              {Object.keys(v[grupo])
+                .sort((a, b) => a.localeCompare(b, "es", { numeric: true }))
+                .map((clave) => (
+                  <Texto
+                    key={clave}
+                    etiqueta={rotulo(clave)}
+                    largo={grupo !== "nombres"}
+                    valor={v[grupo][clave]}
+                    cambiar={(x) => poner({ ...v, [grupo]: { ...v[grupo], [clave]: x } })}
+                  />
+                ))}
+            </fieldset>
           ))}
         </>
       )}
